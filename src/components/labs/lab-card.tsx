@@ -9,11 +9,10 @@ import {
 } from "../../components/ui/card";
 
 export type Lab = {
-  id: number;
-  name: string;
-  department: string;
-  lead: string;
-  description: string;
+  Lab_No: number;
+  Name: string;
+  Department: string;
+  Location: string;
 };
 
 export default function LabCard({ lab }: { lab: Lab }) {
@@ -25,17 +24,17 @@ export default function LabCard({ lab }: { lab: Lab }) {
             <Microscope className="size-5" aria-hidden="true" />
           </div>
 
-          <Badge variant="secondary">{lab.department}</Badge>
+          <Badge variant="secondary">{lab.Department}</Badge>
         </div>
 
-        <CardTitle className="mt-4 text-lg">{lab.name}</CardTitle>
+        <CardTitle className="mt-4 text-lg">{lab.Name}</CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">{lab.description}</p>
+        <p className="text-sm text-muted-foreground">{lab.Lab_No}</p>
 
         <p className="text-sm">
-          <span className="font-medium">Lab lead:</span> {lab.lead}
+          <span className="font-medium">Lab lead:</span> {lab.Location}
         </p>
       </CardContent>
     </Card>
