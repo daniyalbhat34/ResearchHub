@@ -1,15 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Microscope, Plus, Search } from "lucide-react";
-import { Badge } from "../../../components/ui/badge";
+import { Plus, Search } from "lucide-react";
+import LabCard, { type Lab } from "../../../components/labs/lab-card";
+import LabForm, { type NewLab } from "../../../components/labs/lab-form";
 import { Button } from "../../../components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../../../components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -18,15 +13,6 @@ import {
   DialogTitle,
 } from "../../../components/ui/dialog";
 import { Input } from "../../../components/ui/input";
-import { Label } from "../../../components/ui/label";
-
-type Lab = {
-  id: number;
-  name: string;
-  department: string;
-  lead: string;
-  description: string;
-};
 
 const initialLabs: Lab[] = [
   {
@@ -50,13 +36,24 @@ export default function LabsPage() {
   const [labs, setLabs] = useState(initialLabs);
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
-  const [error, setError] = useState("");
 
   const filteredLabs = labs.filter((lab) =>
     `${lab.name} ${lab.department} ${lab.lead}`
       .toLowerCase()
       .includes(search.trim().toLowerCase()),
   );
+
+  function handleCreateLab(lab: NewLab) {
+    setLabs((current) => [
+      {
+        ...lab,
+        id: Math.max(0, ...current.map((item) => item.id)) + 1,
+      },
+      ...current,
+    ]);
+
+    setIsOpen(false);
+  }
 
   return (
     <div className="space-y-6">
@@ -69,12 +66,7 @@ export default function LabsPage() {
           </p>
         </div>
 
-        <Button
-          onClick={() => {
-            setError("");
-            setIsOpen(true);
-          }}
-        >
+        <Button onClick={() => setIsOpen(true)}>
           <Plus className="size-4" aria-hidden="true" />
           New Lab
         </Button>
@@ -98,29 +90,7 @@ export default function LabsPage() {
       {filteredLabs.length > 0 ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {filteredLabs.map((lab) => (
-            <Card key={lab.id}>
-              <CardHeader>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="rounded-xl bg-violet-100 p-3 text-violet-600">
-                    <Microscope className="size-5" aria-hidden="true" />
-                  </div>
-
-                  <Badge variant="secondary">{lab.department}</Badge>
-                </div>
-
-                <CardTitle className="mt-4 text-lg">{lab.name}</CardTitle>
-              </CardHeader>
-
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  {lab.description}
-                </p>
-
-                <p className="text-sm">
-                  <span className="font-medium">Lab lead:</span> {lab.lead}
-                </p>
-              </CardContent>
-            </Card>
+            <LabCard key={lab.id} lab={lab} />
           ))}
         </div>
       ) : (
@@ -143,74 +113,7 @@ export default function LabsPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-
-              const form = new FormData(event.currentTarget);
-
-              const name = String(form.get("name") ?? "").trim();
-              const department = String(form.get("department") ?? "").trim();
-              const lead = String(form.get("lead") ?? "").trim();
-              const description = String(form.get("description") ?? "").trim();
-
-              if (!name || !department || !lead || !description) {
-                setError("Complete all fields.");
-                return;
-              }
-
-              setLabs((current) => [
-                {
-                  id: Math.max(0, ...current.map((lab) => lab.id)) + 1,
-                  name,
-                  department,
-                  lead,
-                  description,
-                },
-                ...current,
-              ]);
-
-              setIsOpen(false);
-            }}
-          >
-            <div className="space-y-2">
-              <Label htmlFor="lab-name">Lab name</Label>
-              <Input id="lab-name" name="name" maxLength={150} required />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="lab-department">Department</Label>
-              <Input id="lab-department" name="department" required />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="lab-lead">Lab lead</Label>
-              <Input id="lab-lead" name="lead" required />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="lab-description">Description</Label>
-              <textarea
-                id="lab-description"
-                name="description"
-                rows={3}
-                maxLength={2000}
-                required
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              />
-            </div>
-
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
-
-            <Button type="submit" className="w-full">
-              Create lab
-            </Button>
-          </form>
+          {isOpen && <LabForm onSubmit={handleCreateLab} />}
         </DialogContent>
       </Dialog>
     </div>
