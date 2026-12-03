@@ -56,12 +56,9 @@ export default function ResearchersPage() {
       .join(" ")
       .toLowerCase();
 
-    const matchesSearch = searchableText.includes(
-      search.trim().toLowerCase(),
-    );
+    const matchesSearch = searchableText.includes(search.trim().toLowerCase());
 
-    const matchesRole =
-      roleFilter === "All" || researcher.role === roleFilter;
+    const matchesRole = roleFilter === "All" || researcher.role === roleFilter;
 
     return matchesSearch && matchesRole;
   });
@@ -69,9 +66,7 @@ export default function ResearchersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Researchers
-        </h1>
+        <h1 className="text-3xl font-bold tracking-tight">Researchers</h1>
 
         <p className="mt-2 text-muted-foreground">
           Discover researchers, their labs, and areas of expertise.
@@ -114,10 +109,7 @@ export default function ResearchersPage() {
       {filteredResearchers.length > 0 ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {filteredResearchers.map((researcher) => (
-            <ResearcherCard
-              key={researcher.id}
-              researcher={researcher}
-            />
+            <ResearcherCard key={researcher.id} researcher={researcher} />
           ))}
         </div>
       ) : (

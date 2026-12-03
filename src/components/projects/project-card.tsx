@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowUpRight, FolderKanban, Users } from "lucide-react";
-
 import { Badge } from "../../components/ui/badge";
 import {
   Card,

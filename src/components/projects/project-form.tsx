@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type SubmitEvent } from "react";
-
 import type { Project } from "./project-card";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";

@@ -46,14 +46,9 @@ export default function ResearcherCard({
           </Avatar>
 
           <div className="min-w-0 space-y-2">
-            <CardTitle className="text-lg">
-              {researcher.name}
-            </CardTitle>
+            <CardTitle className="text-lg">{researcher.name}</CardTitle>
 
-            <Badge
-              variant="secondary"
-              className={roleStyles[researcher.role]}
-            >
+            <Badge variant="secondary" className={roleStyles[researcher.role]}>
               {researcher.role}
             </Badge>
           </div>
