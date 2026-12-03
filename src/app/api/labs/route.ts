@@ -27,7 +27,7 @@ export async function POST(request: Request){
   }
 
   const lab = {
-    Lab_No: body.Lab_No.trim(),
+    Lab_No: body.Lab_No,
     Name: body.Name.trim(),
     Department: body.Department.trim(),
     Location: body.Location.trim()

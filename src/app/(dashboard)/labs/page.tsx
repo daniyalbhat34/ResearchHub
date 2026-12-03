@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Search } from "lucide-react";
 import LabCard, { type Lab } from "../../../components/labs/lab-card";
 import LabForm, { type NewLab } from "../../../components/labs/lab-form";
@@ -14,44 +14,58 @@ import {
 } from "../../../components/ui/dialog";
 import { Input } from "../../../components/ui/input";
 
-const initialLabs: Lab[] = [
-  {
-    id: 1,
-    name: "AI Systems Lab",
-    department: "Computer Science",
-    lead: "Dr. Ayesha Khan",
-    description:
-      "Research in computer vision, machine learning, and language processing.",
-  },
-  {
-    id: 2,
-    name: "Sustainable Energy Lab",
-    department: "Electrical Engineering",
-    lead: "Dr. Sara Nadeem",
-    description: "Research in energy forecasting and sustainable computing.",
-  },
-];
-
 export default function LabsPage() {
-  const [labs, setLabs] = useState(initialLabs);
+  const [labs, setLabs] = useState<Lab[]>([]);
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
 
+  useEffect(()=>{
+    async function loadLabs() {
+        try{
+            const response = await fetch("/api/labs")
+            if(!response.ok){
+                throw new Error("Could not load labs.")
+            }
+
+            const data = await response.json()
+            setLabs(data);
+            
+        } catch(error){
+            console.error(error);
+        }
+    }
+    loadLabs();
+  }, []);
+
   const filteredLabs = labs.filter((lab) =>
-    `${lab.name} ${lab.department} ${lab.lead}`
+    `${lab.Name} ${lab.Department} ${lab.Location} ${lab.Lab_No}`
       .toLowerCase()
       .includes(search.trim().toLowerCase()),
   );
 
-  function handleCreateLab(lab: NewLab) {
-    setLabs((current) => [
-      {
-        ...lab,
-        id: Math.max(0, ...current.map((item) => item.id)) + 1,
-      },
-      ...current,
-    ]);
+  async function handleCreateLab(lab: NewLab): Promise<void> {
+    const alreadyExists = labs.some(
+      (existingLab) => existingLab.Lab_No === lab.Lab_No,
+    );
 
+    if (alreadyExists) {
+      throw new Error("A lab with this number already exists.");
+    }
+    const response = await fetch("/api/labs", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(lab),
+  });
+
+  if (!response.ok) {
+    throw new Error("Could not create lab.");
+  }
+
+  const savedLab = await response.json();
+
+    setLabs((current) => [savedLab, ...current]);
     setIsOpen(false);
   }
 
@@ -59,7 +73,9 @@ export default function LabsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Research Labs</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Research Labs
+          </h1>
 
           <p className="mt-2 text-muted-foreground">
             Explore and manage your university research labs.
@@ -80,7 +96,7 @@ export default function LabsPage() {
 
         <Input
           aria-label="Search labs"
-          placeholder="Search labs, departments, or leads..."
+          placeholder="Search labs, departments, or locations..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           className="pl-9"
@@ -90,7 +106,7 @@ export default function LabsPage() {
       {filteredLabs.length > 0 ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {filteredLabs.map((lab) => (
-            <LabCard key={lab.id} lab={lab} />
+            <LabCard key={lab.Lab_No} lab={lab} />
           ))}
         </div>
       ) : (
@@ -109,7 +125,7 @@ export default function LabsPage() {
             <DialogTitle>Create a lab</DialogTitle>
 
             <DialogDescription>
-              Enter the details of your research lab.
+              Enter the lab details and a unique lab number.
             </DialogDescription>
           </DialogHeader>
 

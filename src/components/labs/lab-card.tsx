@@ -1,5 +1,4 @@
-import { Microscope } from "lucide-react";
-
+import { MapPin, Microscope } from "lucide-react";
 import { Badge } from "../../components/ui/badge";
 import {
   Card,
@@ -27,15 +26,20 @@ export default function LabCard({ lab }: { lab: Lab }) {
           <Badge variant="secondary">{lab.Department}</Badge>
         </div>
 
-        <CardTitle className="mt-4 text-lg">{lab.Name}</CardTitle>
+        <CardTitle className="mt-4 text-lg">
+          {lab.Name}
+        </CardTitle>
       </CardHeader>
 
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">{lab.Lab_No}</p>
-
-        <p className="text-sm">
-          <span className="font-medium">Lab lead:</span> {lab.Location}
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Lab number: {lab.Lab_No}
         </p>
+
+        <div className="flex items-start gap-2 text-sm">
+          <MapPin className="size-4 shrink-0" aria-hidden="true" />
+          <span>{lab.Location}</span>
+        </div>
       </CardContent>
     </Card>
   );
