@@ -1,0 +1,124 @@
+DROP TABLE IF EXISTS REQUIRES   CASCADE;
+DROP TABLE IF EXISTS PERFORMS   CASCADE;
+DROP TABLE IF EXISTS AUTHORS    CASCADE;
+DROP TABLE IF EXISTS WORK_ON    CASCADE;
+DROP TABLE IF EXISTS WORKS_IN   CASCADE;
+DROP TABLE IF EXISTS EQUIPMENT  CASCADE;
+DROP TABLE IF EXISTS PUBLICATION CASCADE;
+DROP TABLE IF EXISTS EXPERIMENT CASCADE;
+DROP TABLE IF EXISTS RESEARCHER CASCADE;
+DROP TABLE IF EXISTS PROJECT    CASCADE;
+DROP TABLE IF EXISTS LAB        CASCADE;
+
+CREATE TABLE LAB
+(
+  Lab_No      INT          NOT NULL,
+  Name        VARCHAR(100) NOT NULL,
+  Department  VARCHAR(100) NOT NULL,
+  Location    VARCHAR(255) NOT NULL,
+  PRIMARY KEY (Lab_No)
+);
+
+CREATE TABLE PROJECT
+(
+  Project_Id   INT          NOT NULL,
+  Title        VARCHAR(255) NOT NULL,
+  Start_Date   DATE         NOT NULL,
+  Description  TEXT         NOT NULL,
+  Lab_No       INT          NOT NULL,
+  PRIMARY KEY (Project_Id),
+  FOREIGN KEY (Lab_No) REFERENCES LAB(Lab_No)
+);
+
+CREATE TABLE RESEARCHER
+(
+  Id        INT          NOT NULL,
+  Name      VARCHAR(100) NOT NULL,
+  Email     VARCHAR(255) NOT NULL,
+  Address   VARCHAR(255) NOT NULL,
+  Position  VARCHAR(100) NOT NULL,
+  PRIMARY KEY (Id),
+  UNIQUE (Email)
+);
+
+CREATE TABLE EXPERIMENT
+(
+  Experiment_No INT          NOT NULL,
+  Name          VARCHAR(255) NOT NULL,
+  Status        VARCHAR(50)  NOT NULL,
+  Date          DATE         NOT NULL,
+  Results       TEXT         NOT NULL,
+  Lab_No        INT          NOT NULL,
+  Project_Id    INT          NOT NULL,
+  PRIMARY KEY (Experiment_No),
+  FOREIGN KEY (Lab_No)     REFERENCES LAB(Lab_No),
+  FOREIGN KEY (Project_Id) REFERENCES PROJECT(Project_Id)
+);
+
+CREATE TABLE PUBLICATION
+(
+  Publication_No INT          NOT NULL,
+  Year           INT          NOT NULL,
+  Title          VARCHAR(255) NOT NULL,
+  Url            VARCHAR(255) NOT NULL,
+  Project_Id     INT          NOT NULL,
+  PRIMARY KEY (Publication_No),
+  FOREIGN KEY (Project_Id) REFERENCES PROJECT(Project_Id),
+  UNIQUE (Url)
+);
+
+CREATE TABLE EQUIPMENT
+(
+  Equipment_Id INT          NOT NULL,
+  Name         VARCHAR(255) NOT NULL,
+  Status       VARCHAR(50)  NOT NULL,
+  Type         VARCHAR(50)  NOT NULL,
+  Lab_No       INT          NOT NULL,
+  PRIMARY KEY (Equipment_Id),
+  FOREIGN KEY (Lab_No) REFERENCES LAB(Lab_No)
+);
+
+CREATE TABLE WORKS_IN
+(
+  Id      INT NOT NULL,
+  Lab_No  INT NOT NULL,
+  PRIMARY KEY (Id, Lab_No),
+  FOREIGN KEY (Id)     REFERENCES RESEARCHER(Id),
+  FOREIGN KEY (Lab_No) REFERENCES LAB(Lab_No)
+);
+
+CREATE TABLE AUTHORS
+(
+  Publication_No INT NOT NULL,
+  Id             INT NOT NULL,
+  PRIMARY KEY (Publication_No, Id),
+  FOREIGN KEY (Publication_No) REFERENCES PUBLICATION(Publication_No),
+  FOREIGN KEY (Id)             REFERENCES RESEARCHER(Id)
+);
+
+CREATE TABLE PERFORMS
+(
+  Id            INT NOT NULL,
+  Experiment_No INT NOT NULL,
+  PRIMARY KEY (Id, Experiment_No),
+  FOREIGN KEY (Id)            REFERENCES RESEARCHER(Id),
+  FOREIGN KEY (Experiment_No) REFERENCES EXPERIMENT(Experiment_No)
+);
+
+CREATE TABLE REQUIRES
+(
+  Equipment_Id  INT NOT NULL,
+  Experiment_No INT NOT NULL,
+  PRIMARY KEY (Equipment_Id, Experiment_No),
+  FOREIGN KEY (Equipment_Id)  REFERENCES EQUIPMENT(Equipment_Id),
+  FOREIGN KEY (Experiment_No) REFERENCES EXPERIMENT(Experiment_No)
+);
+
+CREATE TABLE WORK_ON
+(
+  Id         INT NOT NULL,
+  Project_Id INT NOT NULL,
+  PRIMARY KEY (Id, Project_Id),
+  FOREIGN KEY (Id)         REFERENCES RESEARCHER(Id),
+  FOREIGN KEY (Project_Id) REFERENCES PROJECT(Project_Id)
+);
