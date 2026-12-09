@@ -4,11 +4,11 @@ import { createLab, getLabs } from "../../../server/queries/labs";
 export async function GET(){
   try {
     const labs = await getLabs();
-    return Response.json(labs)
+    return Response.json(labs);
   }
   catch (error) {
-    console.error("Error: couldn't fetch labs:", error)
-    return Response.json( {error: "couldn't fetch labs"}, {status: 500}, );
+    console.error("Error: failed to fetch labs:", error)
+    return Response.json( {error: "failed to fetch labs"}, {status: 500}, );
   }
 }
 
@@ -27,7 +27,7 @@ export async function POST(request: Request){
   }
 
   const lab = {
-    Lab_No: body.Lab_No.trim(),
+    Lab_No: body.Lab_No,
     Name: body.Name.trim(),
     Department: body.Department.trim(),
     Location: body.Location.trim()
