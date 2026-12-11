@@ -1,4 +1,5 @@
 import { BookOpen, ExternalLink, Pencil, Trash2 } from "lucide-react";
+
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
@@ -16,6 +17,7 @@ export type Publication = {
   Project_Id: number;
   Project_Title: string;
   Lab_Name: string;
+  Authors: string;
 };
 
 type PublicationCardProps = {
@@ -56,6 +58,10 @@ export default function PublicationCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Authors: {publication.Authors || "No authors assigned"}
+        </p>
+
         <div className="space-y-1 text-sm">
           <p>
             <span className="font-medium">Project:</span>{" "}

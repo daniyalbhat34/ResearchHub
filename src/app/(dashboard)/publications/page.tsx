@@ -107,9 +107,7 @@ export default function PublicationsPage() {
       }
     }
 
-    const url = isEditing
-      ? `/api/publications/${editingPublication.Publication_No}`
-      : "/api/publications";
+    const url = "/api/publications";
 
     const response = await fetch(url, {
       method: isEditing ? "PUT" : "POST",
@@ -157,13 +155,15 @@ export default function PublicationsPage() {
     setDeletingId(publication.Publication_No);
 
     try {
-      const response = await fetch(
-        `/api/publications/${publication.Publication_No}`,
-        {
-          method: "DELETE",
+      const response = await fetch("/api/publications", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
-
+        body: JSON.stringify({
+        Publication_No: publication.Publication_No,
+      }),
+    });
       if (!response.ok) {
         const data = await response.json();
 

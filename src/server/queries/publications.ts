@@ -2,7 +2,6 @@ import { pool } from "../db";
 
 export async function getPublications() {
   const publications = await pool.query(`
-    -- Return each publication with its author(s), its project, and the lab that project belongs to
     SELECT
       p.Publication_No AS "Publication_No",
       p.Year           AS "Year",
@@ -55,7 +54,9 @@ export async function createPublication(newPublication: {
     ],
   );
 
-  return insertPublication.rows[0];
+  return getPublicationById(
+    insertPublication.rows[0].Publication_No,
+  );
 }
 
 export async function updatePublication(targetPublication: {
@@ -84,7 +85,13 @@ export async function updatePublication(targetPublication: {
     ],
   );
 
-  return updatePublications.rows[0];
+  if (updatePublications.rows.length === 0) {
+  return undefined;
+}
+
+  return getPublicationById(
+    updatePublications.rows[0].Publication_No,
+  );
 }
 
 // Deletes the AUTHORS join rows for this publication, then the publication itself.
@@ -109,4 +116,33 @@ export async function deletePublication(publication: {
   );
 
   return deletePublication.rows[0];
+}
+
+export async function getPublicationById(publicationNo: number) {
+  const result = await pool.query(
+    `SELECT
+       P.Publication_No AS "Publication_No",
+       P.Year AS "Year",
+       P.Title AS "Title",
+       P.Url AS "Url",
+       P.Project_Id AS "Project_Id",
+       PR.Title AS "Project_Title",
+       L.Name AS "Lab_Name",
+       COALESCE(
+         (
+           SELECT STRING_AGG(R.Name, ', ' ORDER BY R.Name)
+           FROM AUTHORS A
+           JOIN RESEARCHER R ON R.Id = A.Id
+           WHERE A.Publication_No = P.Publication_No
+         ),
+         ''
+       ) AS "Authors"
+     FROM PUBLICATION P
+     JOIN PROJECT PR ON PR.Project_Id = P.Project_Id
+     JOIN LAB L ON L.Lab_No = PR.Lab_No
+     WHERE P.Publication_No = $1`,
+    [publicationNo],
+  );
+
+  return result.rows[0];
 }
