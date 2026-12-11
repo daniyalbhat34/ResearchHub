@@ -1,6 +1,8 @@
 import GoogleProvider from "next-auth/providers/google";
 import NextAuth from "next-auth";
+
 import { getUserByEmail, linkGoogleAccount } from "./queries/users";
+import { acceptInvitation } from "./queries/invitations";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
@@ -9,6 +11,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       clientSecret: process.env.Client_Secret,
     }),
   ],
+
+  pages: {
+    signIn: "/login",
+  },
+
   callbacks: {
     async signIn({ account, profile }) {
       if (account?.provider !== "google") {
@@ -17,7 +24,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       if (
         profile?.email_verified !== true ||
-        typeof profile.email !== "string"
+        typeof profile.email !== "string" ||
+        typeof profile.sub !== "string"
       ) {
         return false;
       }
@@ -31,14 +39,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       try {
         const user = await getUserByEmail(email);
-        if (!user || !user.is_active) {
-          return false;
-        }
-        if (typeof profile.sub !== "string") {
-          return false;
+
+        // Existing users must have an active account.
+        if (user) {
+          if (!user.is_active) {
+            return false;
+          }
+
+          return await linkGoogleAccount(user.user_id, profile.sub);
         }
 
-        return await linkGoogleAccount(user.user_id, profile.sub);
+        // New users must have a valid invitation.
+        const name = typeof profile.name === "string" ? profile.name : email;
+
+        return await acceptInvitation(email, profile.sub, name);
       } catch (error) {
         console.error("Could not verify account access:", error);
         return false;

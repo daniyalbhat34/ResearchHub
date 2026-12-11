@@ -1,10 +1,33 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { redirect } from "next/navigation";
+
+import { auth } from "../../server/auth";
+import { getUserByEmail } from "../../server/queries/users";
 import AppSidebar from "../../components/layout/sidebar";
-import { SidebarProvider, SidebarTrigger } from "../../components/ui/sidebar";
+import { SidebarProvider } from "../../components/ui/sidebar";
 import Header from "../../components/layout/header";
-import { Suspense } from "react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<p className="p-6">Loading workspace...</p>}>
+      <ProtectedDashboard>{children}</ProtectedDashboard>
+    </Suspense>
+  );
+}
+
+async function ProtectedDashboard({ children }: { children: ReactNode }) {
+  const session = await auth();
+
+  if (!session?.user?.email) {
+    redirect("/login");
+  }
+
+  const user = await getUserByEmail(session.user.email);
+
+  if (!user || !user.is_active) {
+    redirect("/login?error=AccessDenied");
+  }
+
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -22,7 +45,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <Header />
         </Suspense>
 
-        <main className="flex-1 p-6 ">{children}</main>
+        <main className="flex-1 p-6">{children}</main>
       </div>
     </SidebarProvider>
   );
