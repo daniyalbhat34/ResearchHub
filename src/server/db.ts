@@ -1,4 +1,6 @@
-import pg from "pg";
-const { Pool } = pg;
+import "server-only";
+import { Pool } from "pg";
 
-export const pool = new Pool();
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
