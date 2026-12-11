@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 
 import ExperimentTable, {
@@ -9,6 +9,7 @@ import ExperimentTable, {
 } from "../../../components/experiments/experiment-table";
 import ExperimentForm, {
   type NewExperiment,
+  type ExperimentProjectOption,
 } from "../../../components/experiments/experiment-form";
 
 import { Button } from "../../../components/ui/button";
@@ -22,78 +23,206 @@ import {
 } from "../../../components/ui/dialog";
 import { Input } from "../../../components/ui/input";
 
-const initialExperiments: Experiment[] = [
-  {
-    id: 1,
-    name: "Vehicle Detection Benchmark",
-    project: "Traffic AI",
-    researcher: "Daniyal Bhat",
-    status: "Running",
-    date: "2026-12-01",
-  },
-  {
-    id: 2,
-    name: "Energy Forecast Baseline",
-    project: "Campus Energy Forecasting",
-    researcher: "Sara Khan",
-    status: "Completed",
-    date: "2026-12-02",
-  },
-  {
-    id: 3,
-    name: "Paper Retrieval Evaluation",
-    project: "Research Discovery",
-    researcher: "Ali Ahmed",
-    status: "Queued",
-    date: "2026-12-03",
-  },
-];
-
 export default function ExperimentsPage() {
-  const [experiments, setExperiments] = useState(initialExperiments);
+  const [experiments, setExperiments] = useState<Experiment[]>([]);
+  const [projects, setProjects] =
+    useState<ExperimentProjectOption[]>([]);
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [isOpen, setIsOpen] = useState(false);
 
+  const [editingExperiment, setEditingExperiment] =
+    useState<Experiment | null>(null);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [canManage, setCanManage] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [experimentsResponse, projectsResponse, userResponse] =
+          await Promise.all([
+            fetch("/api/experiments"),
+            fetch("/api/projects"),
+            fetch("/api/me"),
+          ]);
+
+        if (
+          !experimentsResponse.ok ||
+          !projectsResponse.ok ||
+          !userResponse.ok
+        ) {
+          throw new Error("Could not load experiment data.");
+        }
+
+        const experimentData: Experiment[] =
+          await experimentsResponse.json();
+
+        const projectData: ExperimentProjectOption[] =
+          await projectsResponse.json();
+
+        const userData = await userResponse.json();
+
+        setExperiments(experimentData);
+        setProjects(projectData);
+        setCanManage(userData.platformRole === "admin");
+      } catch (error) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Could not load experiment data.",
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    void loadData();
+  }, []);
+
   const filteredExperiments = experiments.filter((experiment) => {
     const matchesSearch =
-      `${experiment.name} ${experiment.project} ${experiment.researcher}`
+      `${experiment.Name} ${experiment.Project_Title} ${
+        experiment.Lab_Name
+      } ${experiment.Researchers ?? ""}`
         .toLowerCase()
         .includes(search.trim().toLowerCase());
 
     const matchesStatus =
-      statusFilter === "All" || experiment.status === statusFilter;
+      statusFilter === "All" ||
+      experiment.Status === statusFilter;
 
     return matchesSearch && matchesStatus;
   });
 
-  function handleCreateExperiment(experiment: NewExperiment) {
-    setExperiments((current) => [
-      {
-        ...experiment,
-        id: Math.max(0, ...current.map((item) => item.id)) + 1,
+  async function handleSaveExperiment(
+    experiment: NewExperiment,
+  ): Promise<void> {
+    const isEditing = editingExperiment !== null;
+
+    if (
+      !isEditing &&
+      experiments.some(
+        (item) =>
+          item.Experiment_No === experiment.Experiment_No,
+      )
+    ) {
+      throw new Error(
+        "An experiment with this number already exists.",
+      );
+    }
+
+    const url = isEditing
+      ? `/api/experiments/${editingExperiment.Experiment_No}`
+      : "/api/experiments";
+
+    const response = await fetch(url, {
+      method: isEditing ? "PUT" : "POST",
+      headers: {
+        "Content-Type": "application/json",
       },
-      ...current,
-    ]);
+      body: JSON.stringify(experiment),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error ?? "Could not save experiment.");
+    }
+
+    const savedExperiment: Experiment = data;
+
+    setExperiments((current) =>
+      isEditing
+        ? current.map((item) =>
+            item.Experiment_No === savedExperiment.Experiment_No
+              ? savedExperiment
+              : item,
+          )
+        : [savedExperiment, ...current],
+    );
 
     setIsOpen(false);
+    setEditingExperiment(null);
+  }
+
+  async function handleDeleteExperiment(
+    experiment: Experiment,
+  ): Promise<void> {
+    if (deletingId !== null) return;
+
+    const confirmed = window.confirm(
+      `Delete "${experiment.Name}", its researcher assignments, ` +
+        "and its equipment links? Researcher and equipment records " +
+        "will remain. This cannot be undone.",
+    );
+
+    if (!confirmed) return;
+
+    setError("");
+    setDeletingId(experiment.Experiment_No);
+
+    try {
+      const response = await fetch(
+        `/api/experiments/${experiment.Experiment_No}`,
+        {
+          method: "DELETE",
+        },
+      );
+
+      if (!response.ok) {
+        const data = await response.json();
+
+        throw new Error(
+          data.error ?? "Could not delete experiment.",
+        );
+      }
+
+      setExperiments((current) =>
+        current.filter(
+          (item) =>
+            item.Experiment_No !== experiment.Experiment_No,
+        ),
+      );
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not delete experiment.",
+      );
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Experiments</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Experiments
+          </h1>
 
           <p className="mt-2 text-muted-foreground">
-            Track experiments and their progress across your projects.
+            Track experiments and results across your projects.
           </p>
         </div>
 
-        <Button onClick={() => setIsOpen(true)}>
-          <Plus className="size-4" aria-hidden="true" />
-          New Experiment
-        </Button>
+        {canManage && (
+          <Button
+            disabled={projects.length === 0}
+            onClick={() => {
+              setEditingExperiment(null);
+              setIsOpen(true);
+            }}
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            New Experiment
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-col gap-4 sm:flex-row">
@@ -105,7 +234,7 @@ export default function ExperimentsPage() {
 
           <Input
             aria-label="Search experiments"
-            placeholder="Search experiments, projects, or researchers..."
+            placeholder="Search experiments, projects, labs, or researchers..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="pl-9"
@@ -128,23 +257,79 @@ export default function ExperimentsPage() {
         </select>
       </div>
 
-      <Card>
-        <CardContent>
-          <ExperimentTable experiments={filteredExperiments} />
-        </CardContent>
-      </Card>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      {deletingId !== null && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Deleting experiment...
+        </p>
+      )}
+
+      {isLoading ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading experiments...
+        </p>
+      ) : !error || experiments.length > 0 ? (
+        <Card>
+          <CardContent>
+            <ExperimentTable
+              experiments={filteredExperiments}
+              disabled={deletingId !== null}
+              onEdit={
+                canManage
+                  ? (experiment) => {
+                      setEditingExperiment(experiment);
+                      setIsOpen(true);
+                    }
+                  : undefined
+              }
+              onDelete={
+                canManage
+                  ? (experiment) => {
+                      void handleDeleteExperiment(experiment);
+                    }
+                  : undefined
+              }
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Dialog
+        open={isOpen}
+        onOpenChange={(open) => {
+          setIsOpen(open);
+
+          if (!open) {
+            setEditingExperiment(null);
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create an experiment</DialogTitle>
+            <DialogTitle>
+              {editingExperiment
+                ? "Edit experiment"
+                : "Create an experiment"}
+            </DialogTitle>
 
             <DialogDescription>
-              Enter the experiment details and its current status.
+              Select a project and enter the experiment details.
             </DialogDescription>
           </DialogHeader>
 
-          {isOpen && <ExperimentForm onSubmit={handleCreateExperiment} />}
+          {isOpen && (
+            <ExperimentForm
+              key={editingExperiment?.Experiment_No ?? "new"}
+              projects={projects}
+              initialExperiment={editingExperiment ?? undefined}
+              onSubmit={handleSaveExperiment}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </div>

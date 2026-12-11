@@ -1,75 +1,81 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import ResearcherCard, {
   type Researcher,
 } from "../../../components/researchers/researcher-card";
 import { Input } from "../../../components/ui/input";
 
-const researchers: Researcher[] = [
-  {
-    id: 1,
-    name: "Daniyal Bhat",
-    role: "Student",
-    department: "Computer Science",
-    lab: "AI Systems Lab",
-    interests: ["Computer Vision", "Machine Learning"],
-  },
-  {
-    id: 2,
-    name: "Sara Khan",
-    role: "Professor",
-    department: "Electrical Engineering",
-    lab: "Sustainable Energy Lab",
-    interests: ["Energy", "Forecasting"],
-  },
-  {
-    id: 3,
-    name: "Ali Ahmed",
-    role: "Student",
-    department: "Computer Science",
-    lab: "AI Systems Lab",
-    interests: ["NLP", "Information Retrieval"],
-  },
-  {
-    id: 4,
-    name: "Fatima Rehman",
-    role: "Student",
-    department: "Bioengineering",
-    lab: "Bioengineering Lab",
-    interests: ["Medical Imaging", "Deep Learning"],
-  },
-];
-
 export default function ResearchersPage() {
+  const [researchers, setResearchers] = useState<Researcher[]>([]);
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("All");
+  const [positionFilter, setPositionFilter] = useState("All");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadResearchers() {
+      try {
+        const response = await fetch("/api/researchers");
+
+        if (!response.ok) {
+          throw new Error("Could not load researchers.");
+        }
+
+        const data: Researcher[] = await response.json();
+        setResearchers(data);
+      } catch (error) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Could not load researchers.",
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    void loadResearchers();
+  }, []);
+
+  const positions = Array.from(
+    new Set(researchers.map((researcher) => researcher.Position)),
+  ).sort();
 
   const filteredResearchers = researchers.filter((researcher) => {
     const searchableText = [
-      researcher.name,
-      researcher.department,
-      researcher.lab,
-      ...researcher.interests,
+      researcher.Name,
+      researcher.Email,
+      researcher.Position,
+      ...researcher.Labs.flatMap((lab) => [
+        lab.Name,
+        lab.Department,
+      ]),
     ]
       .join(" ")
       .toLowerCase();
 
-    const matchesSearch = searchableText.includes(search.trim().toLowerCase());
+    const matchesSearch = searchableText.includes(
+      search.trim().toLowerCase(),
+    );
 
-    const matchesRole = roleFilter === "All" || researcher.role === roleFilter;
+    const matchesPosition =
+      positionFilter === "All" ||
+      researcher.Position === positionFilter;
 
-    return matchesSearch && matchesRole;
+    return matchesSearch && matchesPosition;
   });
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Researchers</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          Researchers
+        </h1>
 
         <p className="mt-2 text-muted-foreground">
-          Discover researchers, their labs, and areas of expertise.
+          Discover researchers and their research labs.
         </p>
       </div>
 
@@ -82,7 +88,7 @@ export default function ResearchersPage() {
 
           <Input
             aria-label="Search researchers"
-            placeholder="Search names, labs, or research interests..."
+            placeholder="Search names, emails, labs, or departments..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="pl-9"
@@ -90,36 +96,61 @@ export default function ResearchersPage() {
         </div>
 
         <select
-          aria-label="Filter researchers by role"
-          value={roleFilter}
-          onChange={(event) => setRoleFilter(event.target.value)}
+          aria-label="Filter researchers by position"
+          value={positionFilter}
+          onChange={(event) =>
+            setPositionFilter(event.target.value)
+          }
           className="h-9 rounded-md border border-input bg-background px-3 text-sm"
         >
-          <option value="All">All roles</option>
-          <option value="Student">Students</option>
-          <option value="Professor">Professors</option>
-          <option value="Admin">Admins</option>
+          <option value="All">All positions</option>
+
+          {positions.map((position) => (
+            <option key={position} value={position}>
+              {position}
+            </option>
+          ))}
         </select>
       </div>
 
-      <p className="text-sm text-muted-foreground" role="status">
-        {filteredResearchers.length} researchers found
-      </p>
-
-      {filteredResearchers.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {filteredResearchers.map((researcher) => (
-            <ResearcherCard key={researcher.id} researcher={researcher} />
-          ))}
-        </div>
+      {isLoading ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading researchers...
+        </p>
+      ) : error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
       ) : (
-        <div className="rounded-xl border border-dashed p-12 text-center">
-          <h2 className="font-semibold">No researchers found</h2>
-
-          <p className="mt-2 text-sm text-muted-foreground">
-            Try a different search or role filter.
+        <>
+          <p
+            role="status"
+            className="text-sm text-muted-foreground"
+          >
+            {filteredResearchers.length} researchers found
           </p>
-        </div>
+
+          {filteredResearchers.length > 0 ? (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {filteredResearchers.map((researcher) => (
+                <ResearcherCard
+                  key={researcher.Id}
+                  researcher={researcher}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed p-12 text-center">
+              <h2 className="font-semibold">
+                No researchers found
+              </h2>
+
+              <p className="mt-2 text-sm text-muted-foreground">
+                Try another search or position filter.
+              </p>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

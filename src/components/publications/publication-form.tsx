@@ -1,122 +1,232 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "../../components/ui/button";
-import { Input } from "../../components/ui/input";
-import { Label } from "../../components/ui/label";
-import {
-  publicationStatuses,
-  type Publication,
-  type PublicationStatus,
-} from "./publication-card";
+import type { Publication } from "./publication-card";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 
-export type NewPublication = Omit<Publication, "id">;
+export type NewPublication = Pick<
+  Publication,
+  "Publication_No" | "Title" | "Year" | "Url" | "Project_Id"
+>;
 
-function isPublicationStatus(value: string): value is PublicationStatus {
-  return publicationStatuses.some((status) => status === value);
-}
+export type PublicationProjectOption = {
+  Project_Id: number;
+  Title: string;
+  Lab_Name: string;
+};
+
+type PublicationFormProps = {
+  projects: PublicationProjectOption[];
+  initialPublication?: Publication;
+  onSubmit: (publication: NewPublication) => Promise<void>;
+};
 
 export default function PublicationForm({
+  projects,
+  initialPublication,
   onSubmit,
-}: {
-  onSubmit: (publication: NewPublication) => void;
-}) {
+}: PublicationFormProps) {
   const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  const isEditing = Boolean(initialPublication);
 
   return (
     <form
       className="space-y-4"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
+
+        if (isSaving) return;
 
         const form = new FormData(event.currentTarget);
 
-        const title = String(form.get("title") ?? "").trim();
-        const authors = String(form.get("authors") ?? "").trim();
-        const lab = String(form.get("lab") ?? "").trim();
-        const yearText = String(form.get("year") ?? "");
-        const year = Number(yearText);
-        const status = String(form.get("status") ?? "");
+        const Publication_No = Number(form.get("Publication_No"));
+        const Title = String(form.get("Title") ?? "").trim();
+        const Year = Number(form.get("Year"));
+        const Url = String(form.get("Url") ?? "").trim();
+        const Project_Id = Number(form.get("Project_Id"));
 
-        if (!title || !authors || !lab || !yearText) {
-          setError("Complete all fields.");
+        if (
+          !Number.isInteger(Publication_No) ||
+          Publication_No < 1 ||
+          Publication_No > 2147483647
+        ) {
+          setError("Enter a valid positive publication number.");
           return;
         }
 
-        if (!Number.isInteger(year) || year < 1900 || year > 2100) {
-          setError("Enter a year between 1900 and 2100.");
+        if (!Title || Title.length > 255) {
+          setError("Enter a title of at most 255 characters.");
           return;
         }
 
-        if (!isPublicationStatus(status)) {
-          setError("Select a valid status.");
+        if (!Number.isInteger(Year) || Year < 1 || Year > 9999) {
+          setError("Enter a year between 1 and 9999.");
           return;
         }
 
-        onSubmit({ title, authors, lab, year, status });
+        if (!Url || Url.length > 255) {
+          setError("Enter a URL of at most 255 characters.");
+          return;
+        }
+
+        try {
+          const parsedUrl = new URL(Url);
+
+          if (
+            parsedUrl.protocol !== "https:" &&
+            parsedUrl.protocol !== "http:"
+          ) {
+            throw new Error("Unsupported URL.");
+          }
+        } catch {
+          setError("Enter a valid HTTP or HTTPS URL.");
+          return;
+        }
+
+        if (
+          !projects.some(
+            (project) => project.Project_Id === Project_Id,
+          )
+        ) {
+          setError("Select a valid project.");
+          return;
+        }
+
+        setError("");
+        setIsSaving(true);
+
+        try {
+          await onSubmit({
+            Publication_No,
+            Title,
+            Year,
+            Url,
+            Project_Id,
+          });
+        } catch (error) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Could not save publication.",
+          );
+        } finally {
+          setIsSaving(false);
+        }
       }}
     >
-      <div className="space-y-2">
-        <Label htmlFor="publication-title">Title</Label>
-        <Input id="publication-title" name="title" maxLength={250} required />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="publication-authors">Authors</Label>
-        <Input
-          id="publication-authors"
-          name="authors"
-          placeholder="Separate names with commas"
-          required
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="publication-lab">Lab</Label>
-        <Input id="publication-lab" name="lab" required />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <fieldset disabled={isSaving} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="publication-year">Year</Label>
+          <Label htmlFor="publication-number">
+            Publication number
+          </Label>
+
           <Input
-            id="publication-year"
-            name="year"
+            id="publication-number"
+            name="Publication_No"
             type="number"
-            min={1900}
-            max={2100}
+            min={1}
+            max={2147483647}
             step={1}
+            defaultValue={initialPublication?.Publication_No}
+            readOnly={isEditing}
             required
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="publication-status">Status</Label>
+          <Label htmlFor="publication-title">Title</Label>
+
+          <Input
+            id="publication-title"
+            name="Title"
+            maxLength={255}
+            defaultValue={initialPublication?.Title}
+            required
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="publication-year">Year</Label>
+
+          <Input
+            id="publication-year"
+            name="Year"
+            type="number"
+            min={1}
+            max={9999}
+            step={1}
+            defaultValue={initialPublication?.Year}
+            required
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="publication-url">Publication URL</Label>
+
+          <Input
+            id="publication-url"
+            name="Url"
+            type="url"
+            placeholder="https://..."
+            maxLength={255}
+            defaultValue={initialPublication?.Url}
+            required
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="publication-project">Project</Label>
 
           <select
-            id="publication-status"
-            name="status"
-            defaultValue="Draft"
+            id="publication-project"
+            name="Project_Id"
+            defaultValue={initialPublication?.Project_Id ?? ""}
             className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            required
           >
-            {publicationStatuses.map((status) => (
-              <option key={status} value={status}>
-                {status}
+            <option value="" disabled>
+              Select a project
+            </option>
+
+            {projects.map((project) => (
+              <option
+                key={project.Project_Id}
+                value={project.Project_Id}
+              >
+                {project.Title} — {project.Lab_Name}
               </option>
             ))}
           </select>
         </div>
-      </div>
 
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+        {projects.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Create a project before adding a publication.
+          </p>
+        )}
 
-      <Button type="submit" className="w-full">
-        Save publication
-      </Button>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={projects.length === 0}
+        >
+          {isSaving
+            ? "Saving..."
+            : isEditing
+              ? "Update publication"
+              : "Create publication"}
+        </Button>
+      </fieldset>
     </form>
   );
 }

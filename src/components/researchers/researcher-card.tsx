@@ -1,26 +1,27 @@
-import { GraduationCap, Microscope } from "lucide-react";
-import { Avatar, AvatarFallback } from "../../components/ui/avatar";
-import { Badge } from "../../components/ui/badge";
+import { Mail, Microscope } from "lucide-react";
+
+import { Avatar, AvatarFallback } from "../ui/avatar";
+import { Badge } from "../ui/badge";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "../../components/ui/card";
+} from "../ui/card";
 
-export type Researcher = {
-  id: number;
-  name: string;
-  role: "Student" | "Professor" | "Admin";
-  department: string;
-  lab: string;
-  interests: string[];
+export type ResearcherLab = {
+  Lab_No: number;
+  Name: string;
+  Department: string;
 };
 
-const roleStyles = {
-  Student: "bg-violet-100 text-violet-700",
-  Professor: "bg-blue-100 text-blue-700",
-  Admin: "bg-green-100 text-green-700",
+export type Researcher = {
+  Id: number;
+  Name: string;
+  Email: string;
+  Position: string;
+  Address: string | null;
+  Labs: ResearcherLab[];
 };
 
 export default function ResearcherCard({
@@ -28,12 +29,13 @@ export default function ResearcherCard({
 }: {
   researcher: Researcher;
 }) {
-  const initials = researcher.name
+  const initials = researcher.Name
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0])
-    .join("");
+    .join("")
+    .toUpperCase();
 
   return (
     <Card>
@@ -46,10 +48,12 @@ export default function ResearcherCard({
           </Avatar>
 
           <div className="min-w-0 space-y-2">
-            <CardTitle className="text-lg">{researcher.name}</CardTitle>
+            <CardTitle className="text-lg">
+              {researcher.Name}
+            </CardTitle>
 
-            <Badge variant="secondary" className={roleStyles[researcher.role]}>
-              {researcher.role}
+            <Badge variant="secondary">
+              {researcher.Position}
             </Badge>
           </div>
         </div>
@@ -57,33 +61,49 @@ export default function ResearcherCard({
 
       <CardContent className="space-y-4">
         <div className="flex items-start gap-2 text-sm">
-          <GraduationCap
-            className="size-4 shrink-0 text-muted-foreground"
+          <Mail
+            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
-          <span>{researcher.department}</span>
+
+          <a
+            href={`mailto:${researcher.Email}`}
+            className="break-all text-violet-600 hover:underline"
+          >
+            {researcher.Email}
+          </a>
         </div>
 
-        <div className="flex items-start gap-2 text-sm">
-          <Microscope
-            className="size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <span>{researcher.lab}</span>
-        </div>
-
-        <div>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">
-            Research interests
+        <div className="space-y-3">
+          <p className="text-xs font-medium text-muted-foreground">
+            Research labs
           </p>
 
-          <div className="flex flex-wrap gap-2">
-            {researcher.interests.map((interest) => (
-              <Badge key={interest} variant="secondary">
-                {interest}
-              </Badge>
-            ))}
-          </div>
+          {researcher.Labs.length > 0 ? (
+            researcher.Labs.map((lab) => (
+              <div
+                key={lab.Lab_No}
+                className="flex items-start gap-2 text-sm"
+              >
+                <Microscope
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+
+                <div>
+                  <p className="font-medium">{lab.Name}</p>
+
+                  <p className="text-muted-foreground">
+                    {lab.Department}
+                  </p>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No labs assigned.
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>

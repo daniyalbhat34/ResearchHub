@@ -1,36 +1,38 @@
-import { BookOpen } from "lucide-react";
-import { Badge } from "../../components/ui/badge";
+import { BookOpen, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "../../components/ui/card";
-
-export const publicationStatuses = ["Draft", "Submitted", "Published"] as const;
-
-export type PublicationStatus = (typeof publicationStatuses)[number];
+} from "../ui/card";
 
 export type Publication = {
-  id: number;
-  title: string;
-  authors: string;
-  year: number;
-  lab: string;
-  status: PublicationStatus;
-};
-
-const statusStyles: Record<PublicationStatus, string> = {
-  Draft: "bg-violet-100 text-violet-700",
-  Submitted: "bg-blue-100 text-blue-700",
-  Published: "bg-green-100 text-green-700",
+  Publication_No: number;
+  Title: string;
+  Year: number;
+  Url: string;
+  Project_Id: number;
+  Project_Title: string;
+  Lab_Name: string;
 };
 
 type PublicationCardProps = {
   publication: Publication;
+  onEdit?: (publication: Publication) => void;
+  onDelete?: (publication: Publication) => void;
+  disabled?: boolean;
 };
 
-export default function PublicationCard({ publication }: PublicationCardProps) {
+export default function PublicationCard({
+  publication,
+  onEdit,
+  onDelete,
+  disabled = false,
+}: PublicationCardProps) {
+  const isSafeUrl = /^https?:\/\//i.test(publication.Url);
+
   return (
     <Card>
       <CardHeader>
@@ -40,28 +42,70 @@ export default function PublicationCard({ publication }: PublicationCardProps) {
           </div>
 
           <div className="min-w-0 flex-1">
-            <CardTitle className="text-lg">{publication.title}</CardTitle>
+            <CardTitle className="text-lg">
+              {publication.Title}
+            </CardTitle>
 
             <p className="mt-2 text-sm text-muted-foreground">
-              {publication.authors}
+              Publication #{publication.Publication_No}
             </p>
           </div>
+
+          <Badge variant="secondary">{publication.Year}</Badge>
         </div>
       </CardHeader>
 
-      <CardContent>
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span>{publication.lab}</span>
+      <CardContent className="space-y-4">
+        <div className="space-y-1 text-sm">
+          <p>
+            <span className="font-medium">Project:</span>{" "}
+            {publication.Project_Title}
+          </p>
 
-          <span className="text-muted-foreground">{publication.year}</span>
-
-          <Badge
-            variant="secondary"
-            className={statusStyles[publication.status]}
-          >
-            {publication.status}
-          </Badge>
+          <p className="text-muted-foreground">
+            {publication.Lab_Name}
+          </p>
         </div>
+
+        {isSafeUrl && (
+          <a
+            href={publication.Url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-sm font-medium text-violet-600 hover:underline"
+          >
+            Open publication
+            <ExternalLink className="size-4" aria-hidden="true" />
+          </a>
+        )}
+
+        {(onEdit || onDelete) && (
+          <div className="flex gap-2">
+            {onEdit && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disabled}
+                onClick={() => onEdit(publication)}
+              >
+                <Pencil className="size-4" aria-hidden="true" />
+                Edit
+              </Button>
+            )}
+
+            {onDelete && (
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={disabled}
+                onClick={() => onDelete(publication)}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                Delete
+              </Button>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

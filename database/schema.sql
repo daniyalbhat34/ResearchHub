@@ -172,12 +172,8 @@ CREATE TABLE WORK_ON
   Project_Id INT NOT NULL,
 
   PRIMARY KEY (Id, Project_Id),
-
-  FOREIGN KEY (Id)
-    REFERENCES RESEARCHER(Id),
-
-  FOREIGN KEY (Project_Id)
-    REFERENCES PROJECT(Project_Id)
+  FOREIGN KEY (Id) REFERENCES RESEARCHER(Id),
+  FOREIGN KEY (Project_Id) REFERENCES PROJECT(Project_Id)
 );
 
 
@@ -186,20 +182,14 @@ CREATE TABLE WORK_ON
 CREATE TABLE APP_USER
 (
   User_Id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-
   Email VARCHAR(255) NOT NULL,
   Name VARCHAR(100) NOT NULL,
   Google_Sub TEXT UNIQUE,
-
   Platform_Role VARCHAR(20) NOT NULL DEFAULT 'member'
     CHECK (Platform_Role IN ('admin', 'member')),
-
   Is_Active BOOLEAN NOT NULL DEFAULT TRUE,
-
   Researcher_Id INT UNIQUE REFERENCES RESEARCHER(Id),
-
   Created_At TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-
   CHECK (LENGTH(TRIM(Email)) > 0),
   CHECK (LENGTH(TRIM(Name)) > 0)
 );
@@ -226,37 +216,24 @@ CREATE TABLE LAB_MEMBERSHIP
 CREATE TABLE INVITATION
 (
   Invitation_Id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-
   Email VARCHAR(255) NOT NULL,
-
   Lab_No INT NOT NULL REFERENCES LAB(Lab_No),
-
   Lab_Role VARCHAR(20) NOT NULL
     CHECK (Lab_Role IN ('professor', 'student')),
-
   Invited_By INT NOT NULL REFERENCES APP_USER(User_Id),
-
   Created_At TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-
   Expires_At TIMESTAMPTZ NOT NULL
     DEFAULT (NOW() + INTERVAL '7 days'),
-
   Accepted_At TIMESTAMPTZ,
-
   Accepted_By INT REFERENCES APP_USER(User_Id),
-
   Revoked_At TIMESTAMPTZ,
-
   CHECK (LENGTH(TRIM(Email)) > 0),
-
   CHECK (Expires_At > Created_At),
-
   CHECK (
     (Accepted_At IS NULL AND Accepted_By IS NULL)
     OR
     (Accepted_At IS NOT NULL AND Accepted_By IS NOT NULL)
   ),
-
   CHECK (Accepted_At IS NULL OR Revoked_At IS NULL)
 );
 

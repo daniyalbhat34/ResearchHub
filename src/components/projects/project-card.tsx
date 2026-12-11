@@ -1,33 +1,33 @@
 import Link from "next/link";
-import { ArrowUpRight, FolderKanban, Users } from "lucide-react";
-import { Badge } from "../../components/ui/badge";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  FolderKanban,
+  Microscope,
+} from "lucide-react";
+
+import { Badge } from "../ui/badge";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "../../components/ui/card";
+} from "../ui/card";
 
 export type Project = {
-  id: number;
-  title: string;
-  description: string;
-  status: "Planning" | "Active" | "Completed";
-  members: number;
-  progress: number;
+  Project_Id: number;
+  Title: string;
+  Start_Date: string;
+  Description: string;
+  Lab_No: number;
+  Lab_Name: string;
 };
 
-type ProjectCardProps = {
+export default function ProjectCard({
+  project,
+}: {
   project: Project;
-};
-
-const statusStyles = {
-  Planning: "bg-violet-100 text-violet-700",
-  Active: "bg-green-100 text-green-700",
-  Completed: "bg-blue-100 text-blue-700",
-};
-
-export default function ProjectCard({ project }: ProjectCardProps) {
+}) {
   return (
     <Card className="flex h-full flex-col">
       <CardHeader>
@@ -36,50 +36,48 @@ export default function ProjectCard({ project }: ProjectCardProps) {
             <FolderKanban className="size-5" aria-hidden="true" />
           </div>
 
-          <Badge variant="secondary" className={statusStyles[project.status]}>
-            {project.status}
+          <Badge variant="secondary">
+            Project #{project.Project_Id}
           </Badge>
         </div>
 
         <CardTitle className="mt-4 text-lg">
           <Link
-            href={`/projects/${project.id}`}
+            href={`/projects/${project.Project_Id}`}
             className="hover:text-violet-600"
           >
-            {project.title}
+            {project.Title}
           </Link>
         </CardTitle>
       </CardHeader>
 
-      <CardContent className="flex flex-1 flex-col gap-5">
-        <p className="text-sm text-muted-foreground">{project.description}</p>
+      <CardContent className="flex flex-1 flex-col gap-4">
+        <p className="text-sm text-muted-foreground">
+          {project.Description}
+        </p>
 
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Users className="size-4" aria-hidden="true" />
-          <span>{project.members} members</span>
+        <div className="flex items-center gap-2 text-sm">
+          <Microscope
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span>{project.Lab_Name}</span>
         </div>
 
-        <div className="mt-auto">
-          <div className="mb-2 flex justify-between text-xs">
-            <span>Progress</span>
-            <span>{project.progress}%</span>
-          </div>
-
-          <progress
-            value={project.progress}
-            max={100}
-            aria-label={`${project.title} progress`}
-            className="h-2 w-full overflow-hidden rounded-full
-              [&::-webkit-progress-bar]:bg-muted
-              [&::-webkit-progress-value]:rounded-full
-              [&::-webkit-progress-value]:bg-violet-600
-              [&::-moz-progress-bar]:bg-violet-600"
+        <div className="flex items-center gap-2 text-sm">
+          <CalendarDays
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
           />
+
+          <time dateTime={project.Start_Date}>
+            Started {project.Start_Date}
+          </time>
         </div>
 
         <Link
-          href={`/projects/${project.id}`}
-          className="flex items-center justify-between text-sm font-medium text-violet-600 hover:underline"
+          href={`/projects/${project.Project_Id}`}
+          className="mt-auto flex items-center justify-between pt-3 text-sm font-medium text-violet-600 hover:underline"
         >
           View project
           <ArrowUpRight className="size-4" aria-hidden="true" />

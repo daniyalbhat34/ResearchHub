@@ -1,4 +1,3 @@
-import { Badge } from "../../components/ui/badge";
 import {
   Table,
   TableBody,
@@ -6,7 +5,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "../../components/ui/table";
+} from "../ui/table";
 
 export type Reservation = {
   id: number;
@@ -17,15 +16,15 @@ export type Reservation = {
   endTime: string;
 };
 
-type ReservationTableProps = {
-  reservations: Reservation[];
-};
-
 export default function ReservationTable({
   reservations,
-}: ReservationTableProps) {
+}: {
+  reservations: Reservation[];
+}) {
   const sortedReservations = [...reservations].sort((a, b) =>
-    `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`),
+    `${a.date} ${a.startTime}`.localeCompare(
+      `${b.date} ${b.startTime}`,
+    ),
   );
 
   return (
@@ -36,7 +35,6 @@ export default function ReservationTable({
           <TableHead>Date</TableHead>
           <TableHead>Start</TableHead>
           <TableHead>End</TableHead>
-          <TableHead>Status</TableHead>
         </TableRow>
       </TableHeader>
 
@@ -49,24 +47,35 @@ export default function ReservationTable({
               </TableCell>
 
               <TableCell className="whitespace-nowrap">
-                <time dateTime={reservation.date}>{reservation.date}</time>
+                <time dateTime={reservation.date}>
+                  {reservation.date}
+                </time>
               </TableCell>
 
-              <TableCell>{reservation.startTime}</TableCell>
-              <TableCell>{reservation.endTime}</TableCell>
+              <TableCell className="whitespace-nowrap">
+                <time
+                  dateTime={`${reservation.date}T${reservation.startTime}`}
+                >
+                  {reservation.startTime}
+                </time>
+              </TableCell>
 
-              <TableCell>
-                <Badge variant="secondary">Demo booking</Badge>
+              <TableCell className="whitespace-nowrap">
+                <time
+                  dateTime={`${reservation.date}T${reservation.endTime}`}
+                >
+                  {reservation.endTime}
+                </time>
               </TableCell>
             </TableRow>
           ))
         ) : (
           <TableRow>
             <TableCell
-              colSpan={5}
+              colSpan={4}
               className="h-32 text-center text-muted-foreground"
             >
-              No reservations yet. Choose equipment to reserve a time.
+              No reservations found.
             </TableCell>
           </TableRow>
         )}

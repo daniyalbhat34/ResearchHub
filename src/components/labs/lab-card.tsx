@@ -1,12 +1,14 @@
+import Link from "next/link";
 import { MapPin, Microscope, Pencil, Trash2 } from "lucide-react";
-import { Badge } from "../../components/ui/badge";
+
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "../../components/ui/card";
+} from "../ui/card";
 
 export type Lab = {
   Lab_No: number;
@@ -17,11 +19,15 @@ export type Lab = {
 
 type LabCardProps = {
   lab: Lab;
-  onEdit: (lab: Lab) => void;
-  onDelete: (lab: Lab) => void;
+  onEdit?: (lab: Lab) => void;
+  onDelete?: (lab: Lab) => void;
 };
 
-export default function LabCard({ lab, onEdit, onDelete }: LabCardProps) {
+export default function LabCard({
+  lab,
+  onEdit,
+  onDelete,
+}: LabCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -33,7 +39,14 @@ export default function LabCard({ lab, onEdit, onDelete }: LabCardProps) {
           <Badge variant="secondary">{lab.Department}</Badge>
         </div>
 
-        <CardTitle className="mt-4 text-lg">{lab.Name}</CardTitle>
+        <CardTitle className="mt-4 text-lg">
+          <Link
+            href={`/labs/${lab.Lab_No}`}
+            className="hover:text-violet-600"
+          >
+            {lab.Name}
+          </Link>
+        </CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-3">
@@ -46,21 +59,31 @@ export default function LabCard({ lab, onEdit, onDelete }: LabCardProps) {
           <span>{lab.Location}</span>
         </div>
 
-        <div className="flex gap-2 pt-3">
-          <Button type="button" variant="outline" onClick={() => onEdit(lab)}>
-            <Pencil className="size-4" aria-hidden="true" />
-            Edit
-          </Button>
+        {(onEdit || onDelete) && (
+          <div className="flex gap-2 pt-3">
+            {onEdit && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onEdit(lab)}
+              >
+                <Pencil className="size-4" aria-hidden="true" />
+                Edit
+              </Button>
+            )}
 
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={() => onDelete(lab)}
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
-            Delete
-          </Button>
-        </div>
+            {onDelete && (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => onDelete(lab)}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                Delete
+              </Button>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

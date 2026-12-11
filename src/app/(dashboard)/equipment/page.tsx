@@ -1,23 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { Box, Microscope, Monitor, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Plus, Search } from "lucide-react";
+
 import EquipmentCard, {
+  equipmentStatuses,
   type Equipment,
 } from "../../../components/equipment/equipment-card";
-import ReservationForm, {
-  type ReservationDetails,
-} from "../../../components/equipment/reservation-form";
-import ReservationTable, {
-  type Reservation,
-} from "../../../components/equipment/reservation-table";
+import EquipmentForm, {
+  type NewEquipment,
+  type EquipmentLabOption,
+} from "../../../components/equipment/equipment-form";
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../../../components/ui/card";
+import { Button } from "../../../components/ui/button";
+import { Input } from "../../../components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -25,169 +21,307 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../components/ui/dialog";
-import { Input } from "../../../components/ui/input";
-
-// Temporary records for checking the UI.
-const equipment: Equipment[] = [
-  {
-    id: 1,
-    name: "GPU Workstation",
-    description: "Computing equipment for model training and analysis.",
-    lab: "AI Systems Lab",
-    location: "Computing Room A",
-    icon: Monitor,
-  },
-  {
-    id: 2,
-    name: "Electron Microscope",
-    description: "High-resolution imaging for materials research.",
-    lab: "Materials Lab",
-    location: "Imaging Room B",
-    icon: Microscope,
-  },
-  {
-    id: 3,
-    name: "3D Printer",
-    description: "Rapid prototyping for research and experiments.",
-    lab: "Materials Lab",
-    location: "Prototyping Room",
-    icon: Box,
-  },
-];
 
 export default function EquipmentPage() {
+  const [equipment, setEquipment] = useState<Equipment[]>([]);
+  const [labs, setLabs] = useState<EquipmentLabOption[]>([]);
+
   const [search, setSearch] = useState("");
-  const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(
-    null,
-  );
-  const [reservations, setReservations] = useState<Reservation[]>([]);
-  const [message, setMessage] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
 
-  const filteredEquipment = equipment.filter((item) =>
-    `${item.name} ${item.lab} ${item.location}`
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
-  );
+  const [isOpen, setIsOpen] = useState(false);
+  const [editingEquipment, setEditingEquipment] =
+    useState<Equipment | null>(null);
 
-  function handleReserve(details: ReservationDetails): string | undefined {
-    if (!selectedEquipment) {
-      return "Select equipment first.";
+  const [canManage, setCanManage] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [equipmentResponse, labsResponse, userResponse] =
+          await Promise.all([
+            fetch("/api/equipment"),
+            fetch("/api/labs"),
+            fetch("/api/me"),
+          ]);
+
+        if (
+          !equipmentResponse.ok ||
+          !labsResponse.ok ||
+          !userResponse.ok
+        ) {
+          throw new Error("Could not load equipment data.");
+        }
+
+        const equipmentData: Equipment[] =
+          await equipmentResponse.json();
+
+        const labData: EquipmentLabOption[] =
+          await labsResponse.json();
+
+        const userData = await userResponse.json();
+
+        setEquipment(equipmentData);
+        setLabs(labData);
+        setCanManage(userData.platformRole === "admin");
+      } catch (error) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Could not load equipment data.",
+        );
+      } finally {
+        setIsLoading(false);
+      }
     }
 
-    const item = selectedEquipment;
+    void loadData();
+  }, []);
 
-    const overlaps = reservations.some(
-      (reservation) =>
-        reservation.equipmentId === item.id &&
-        reservation.date === details.date &&
-        details.startTime < reservation.endTime &&
-        details.endTime > reservation.startTime,
+  const filteredEquipment = equipment.filter((item) => {
+    const matchesSearch =
+      `${item.Name} ${item.Type} ${item.Lab_Name}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase());
+
+    const matchesStatus =
+      statusFilter === "All" || item.Status === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  async function handleSaveEquipment(
+    item: NewEquipment,
+  ): Promise<void> {
+    const isEditing = editingEquipment !== null;
+
+    if (
+      !isEditing &&
+      equipment.some(
+        (existing) => existing.Equipment_Id === item.Equipment_Id,
+      )
+    ) {
+      throw new Error(
+        "Equipment with this number already exists.",
+      );
+    }
+
+    const url = isEditing
+      ? `/api/equipment/${editingEquipment.Equipment_Id}`
+      : "/api/equipment";
+
+    const response = await fetch(url, {
+      method: isEditing ? "PUT" : "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(item),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error ?? "Could not save equipment.");
+    }
+
+    const savedEquipment: Equipment = data;
+
+    setEquipment((current) =>
+      isEditing
+        ? current.map((existing) =>
+            existing.Equipment_Id === savedEquipment.Equipment_Id
+              ? savedEquipment
+              : existing,
+          )
+        : [savedEquipment, ...current],
     );
 
-    if (overlaps) {
-      return "This equipment already has a booking during that time.";
+    setIsOpen(false);
+    setEditingEquipment(null);
+  }
+
+  async function handleDeleteEquipment(
+    item: Equipment,
+  ): Promise<void> {
+    if (deletingId !== null) return;
+
+    const confirmed = window.confirm(
+      `Delete "${item.Name}"? This cannot be undone.`,
+    );
+
+    if (!confirmed) return;
+
+    setError("");
+    setDeletingId(item.Equipment_Id);
+
+    try {
+      const response = await fetch(
+        `/api/equipment/${item.Equipment_Id}`,
+        {
+          method: "DELETE",
+        },
+      );
+
+      if (!response.ok) {
+        const data = await response.json();
+
+        throw new Error(
+          data.error ?? "Could not delete equipment.",
+        );
+      }
+
+      setEquipment((current) =>
+        current.filter(
+          (existing) => existing.Equipment_Id !== item.Equipment_Id,
+        ),
+      );
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not delete equipment.",
+      );
+    } finally {
+      setDeletingId(null);
     }
-
-    setReservations((current) => [
-      ...current,
-      {
-        ...details,
-        id: Math.max(0, ...current.map((record) => record.id)) + 1,
-        equipmentId: item.id,
-        equipmentName: item.name,
-      },
-    ]);
-
-    setSelectedEquipment(null);
-    setMessage("Demo reservation added.");
-
-    return undefined;
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Equipment Booking</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Equipment
+          </h1>
 
-        <p className="mt-2 text-muted-foreground">
-          Browse shared equipment and reserve a time.
-        </p>
+          <p className="mt-2 text-muted-foreground">
+            Browse shared equipment and its operational status.
+          </p>
+        </div>
+
+        {canManage && (
+          <Button
+            disabled={labs.length === 0}
+            onClick={() => {
+              setEditingEquipment(null);
+              setIsOpen(true);
+            }}
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            Add Equipment
+          </Button>
+        )}
       </div>
 
-      {message && (
-        <p
-          role="status"
-          className="rounded-md bg-green-100 p-3 text-sm text-green-700"
+      <div className="flex flex-col gap-4 sm:flex-row">
+        <div className="relative flex-1">
+          <Search
+            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+
+          <Input
+            aria-label="Search equipment"
+            placeholder="Search equipment, types, or labs..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="pl-9"
+          />
+        </div>
+
+        <select
+          aria-label="Filter equipment by status"
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value)}
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
         >
-          {message}
+          <option value="All">All statuses</option>
+
+          {equipmentStatuses.map((status) => (
+            <option key={status} value={status}>
+              {status}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
         </p>
       )}
 
-      <div className="relative max-w-lg">
-        <Search
-          className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
+      {deletingId !== null && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Deleting equipment...
+        </p>
+      )}
 
-        <Input
-          aria-label="Search equipment"
-          placeholder="Search equipment, labs, or locations..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="pl-9"
-        />
-      </div>
-
-      {filteredEquipment.length > 0 ? (
+      {isLoading ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading equipment...
+        </p>
+      ) : filteredEquipment.length > 0 ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {filteredEquipment.map((item) => (
             <EquipmentCard
-              key={item.id}
+              key={item.Equipment_Id}
               equipment={item}
-              onReserve={(selected) => {
-                setMessage("");
-                setSelectedEquipment(selected);
-              }}
+              disabled={deletingId !== null}
+              onEdit={
+                canManage
+                  ? (selected) => {
+                      setEditingEquipment(selected);
+                      setIsOpen(true);
+                    }
+                  : undefined
+              }
+              onDelete={
+                canManage
+                  ? (selected) => {
+                      void handleDeleteEquipment(selected);
+                    }
+                  : undefined
+              }
             />
           ))}
         </div>
-      ) : (
+      ) : !error ? (
         <p className="rounded-xl border border-dashed p-12 text-center text-muted-foreground">
           No equipment found.
         </p>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Your Reservations</CardTitle>
-        </CardHeader>
-
-        <CardContent>
-          <ReservationTable reservations={reservations} />
-        </CardContent>
-      </Card>
+      ) : null}
 
       <Dialog
-        open={selectedEquipment !== null}
+        open={isOpen}
         onOpenChange={(open) => {
+          setIsOpen(open);
+
           if (!open) {
-            setSelectedEquipment(null);
+            setEditingEquipment(null);
           }
         }}
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reserve equipment</DialogTitle>
+            <DialogTitle>
+              {editingEquipment ? "Edit equipment" : "Add equipment"}
+            </DialogTitle>
 
             <DialogDescription>
-              Choose a date and time for {selectedEquipment?.name}.
+              Set the equipment details, lab, and operational status.
             </DialogDescription>
           </DialogHeader>
 
-          {selectedEquipment && (
-            <ReservationForm
-              key={selectedEquipment.id}
-              onSubmit={handleReserve}
+          {isOpen && (
+            <EquipmentForm
+              key={editingEquipment?.Equipment_Id ?? "new"}
+              labs={labs}
+              initialEquipment={editingEquipment ?? undefined}
+              onSubmit={handleSaveEquipment}
             />
           )}
         </DialogContent>
