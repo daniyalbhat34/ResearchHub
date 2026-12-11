@@ -1,25 +1,14 @@
-<<<<<<< HEAD
-import { pool } from "../../../server/db";
-import { createLab, getLabs } from "../../../server/queries/labs";
-=======
 import {pool} from "../../../server/db"
 import { createLab, deleteLab, getLabs, updateLab } from "../../../server/queries/labs";
->>>>>>> 8d3f680223e16a3acce21f1a97d4e163eeb09363
 
 export async function GET() {
   try {
     const labs = await getLabs();
     return Response.json(labs);
-<<<<<<< HEAD
-  } catch (error) {
-    console.error("Error: couldn't fetch labs:", error);
-    return Response.json({ error: "couldn't fetch labs" }, { status: 500 });
-=======
   }
   catch (error) {
     console.error("Error: failed to fetch labs:", error)
     return Response.json( {error: "failed to fetch labs"}, {status: 500}, );
->>>>>>> 8d3f680223e16a3acce21f1a97d4e163eeb09363
   }
 }
 
@@ -52,18 +41,6 @@ export async function POST(request: Request) {
 }
 
 // Change something in-place
-<<<<<<< HEAD
-export async function PUT() {
-  const labs = await pool.query("SELECT NOW()");
-  return Response.json(labs.rows);
-}
-
-// Delete row
-export async function DELETE() {
-  const labs = await pool.query("SELECT NOW()");
-  return Response.json(labs.rows);
-}
-=======
 export async function PUT(request: Request){
   let body
   try {
@@ -133,4 +110,3 @@ export async function DELETE(request: Request){
 
   }
 }
->>>>>>> 8d3f680223e16a3acce21f1a97d4e163eeb09363
