@@ -109,9 +109,7 @@ export default function EquipmentPage() {
       );
     }
 
-    const url = isEditing
-      ? `/api/equipment/${editingEquipment.Equipment_Id}`
-      : "/api/equipment";
+    const url = "/api/equipment";
 
     const response = await fetch(url, {
       method: isEditing ? "PUT" : "POST",
@@ -158,13 +156,15 @@ export default function EquipmentPage() {
     setDeletingId(item.Equipment_Id);
 
     try {
-      const response = await fetch(
-        `/api/equipment/${item.Equipment_Id}`,
-        {
-          method: "DELETE",
-        },
-      );
-
+      const response = await fetch("/api/equipment", {
+  method: "DELETE",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    Equipment_Id: item.Equipment_Id,
+  }),
+});
       if (!response.ok) {
         const data = await response.json();
 
