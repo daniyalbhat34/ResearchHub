@@ -1,10 +1,11 @@
 import { Bell } from "lucide-react";
-
-import { Avatar, AvatarFallback } from "../../components/ui/avatar";
+import { auth } from "../../server/auth";
 import { Button } from "../../components/ui/button";
 import { SidebarTrigger } from "../../components/ui/sidebar";
+import ProfileMenu from "./profile-menu";
 
-export default function Header() {
+export default async function Header() {
+  const session = await auth();
   return (
     <header className="flex h-16 gap-3 border-b items-center justify-between px-4">
       <div className="flex items-center gap-3">
@@ -21,13 +22,7 @@ export default function Header() {
           <Bell className="size-5" />
         </Button>
 
-        <Avatar className="size-9">
-          <AvatarFallback className="bg-violet-100 text-violet-700">
-            DB
-          </AvatarFallback>
-        </Avatar>
-
-        <span className="hidden text-sm font-medium sm:block">Daniyal</span>
+        <ProfileMenu name={session?.user?.name ?? "Profile"} />
       </div>
     </header>
   );

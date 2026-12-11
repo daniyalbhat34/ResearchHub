@@ -29,9 +29,7 @@ export default function LabForm({ onSubmit }: LabFormProps) {
         const numberText = String(form.get("Lab_No") ?? "").trim();
         const Lab_No = Number(numberText);
         const Name = String(form.get("Name") ?? "").trim();
-        const Department = String(
-          form.get("Department") ?? "",
-        ).trim();
+        const Department = String(form.get("Department") ?? "").trim();
         const Location = String(form.get("Location") ?? "").trim();
 
         if (
@@ -61,9 +59,7 @@ export default function LabForm({ onSubmit }: LabFormProps) {
           });
         } catch (error) {
           setError(
-            error instanceof Error
-              ? error.message
-              : "Could not create lab.",
+            error instanceof Error ? error.message : "Could not create lab.",
           );
         } finally {
           setIsSaving(false);
@@ -86,12 +82,7 @@ export default function LabForm({ onSubmit }: LabFormProps) {
 
         <div className="space-y-2">
           <Label htmlFor="lab-name">Lab name</Label>
-          <Input
-            id="lab-name"
-            name="Name"
-            maxLength={100}
-            required
-          />
+          <Input id="lab-name" name="Name" maxLength={100} required />
         </div>
 
         <div className="space-y-2">
@@ -106,12 +97,7 @@ export default function LabForm({ onSubmit }: LabFormProps) {
 
         <div className="space-y-2">
           <Label htmlFor="lab-location">Location</Label>
-          <Input
-            id="lab-location"
-            name="Location"
-            maxLength={255}
-            required
-          />
+          <Input id="lab-location" name="Location" maxLength={255} required />
         </div>
 
         {error && (

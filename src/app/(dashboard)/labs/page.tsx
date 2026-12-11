@@ -19,20 +19,19 @@ export default function LabsPage() {
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
 
-  useEffect(()=>{
+  useEffect(() => {
     async function loadLabs() {
-        try{
-            const response = await fetch("/api/labs")
-            if(!response.ok){
-                throw new Error("Could not load labs.")
-            }
-
-            const data = await response.json()
-            setLabs(data);
-            
-        } catch(error){
-            console.error(error);
+      try {
+        const response = await fetch("/api/labs");
+        if (!response.ok) {
+          throw new Error("Could not load labs.");
         }
+
+        const data = await response.json();
+        setLabs(data);
+      } catch (error) {
+        console.error(error);
+      }
     }
     loadLabs();
   }, []);
@@ -52,18 +51,18 @@ export default function LabsPage() {
       throw new Error("A lab with this number already exists.");
     }
     const response = await fetch("/api/labs", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(lab),
-  });
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(lab),
+    });
 
-  if (!response.ok) {
-    throw new Error("Could not create lab.");
-  }
+    if (!response.ok) {
+      throw new Error("Could not create lab.");
+    }
 
-  const savedLab = await response.json();
+    const savedLab = await response.json();
 
     setLabs((current) => [savedLab, ...current]);
     setIsOpen(false);
@@ -73,9 +72,7 @@ export default function LabsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Research Labs
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight">Research Labs</h1>
 
           <p className="mt-2 text-muted-foreground">
             Explore and manage your university research labs.

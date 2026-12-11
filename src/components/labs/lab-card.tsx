@@ -26,9 +26,7 @@ export default function LabCard({ lab }: { lab: Lab }) {
           <Badge variant="secondary">{lab.Department}</Badge>
         </div>
 
-        <CardTitle className="mt-4 text-lg">
-          {lab.Name}
-        </CardTitle>
+        <CardTitle className="mt-4 text-lg">{lab.Name}</CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-3">
