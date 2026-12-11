@@ -10,22 +10,22 @@ export type NewLab = Lab;
 
 type LabFormProps = {
   onSubmit: (lab: NewLab) => Promise<void>;
+  initialLab?: Lab;
 };
 
-export default function LabForm({ onSubmit }: LabFormProps) {
+export default function LabForm({ onSubmit, initialLab }: LabFormProps) {
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const isEditing = Boolean(initialLab);
 
   return (
     <form
       className="space-y-4"
       onSubmit={async (event) => {
         event.preventDefault();
-
         if (isSaving) return;
 
         const form = new FormData(event.currentTarget);
-
         const numberText = String(form.get("Lab_No") ?? "").trim();
         const Lab_No = Number(numberText);
         const Name = String(form.get("Name") ?? "").trim();
@@ -44,6 +44,14 @@ export default function LabForm({ onSubmit }: LabFormProps) {
 
         if (!Name || !Department || !Location) {
           setError("Complete all fields.");
+          return;
+        }
+        if (
+          Name.length > 100 ||
+          Department.length > 100 ||
+          Location.length > 255
+        ) {
+          setError("One or more fields exceed the allowed length.");
           return;
         }
 
@@ -75,14 +83,26 @@ export default function LabForm({ onSubmit }: LabFormProps) {
             type="number"
             min={1}
             max={2147483647}
-            step={1}
+            defaultValue={initialLab?.Lab_No}
+            readOnly={isEditing}
             required
           />
+          {isEditing && (
+            <p className="text-xs text-muted-foreground">
+              The lab number cannot be changed.
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="lab-name">Lab name</Label>
-          <Input id="lab-name" name="Name" maxLength={100} required />
+          <Input
+            id="lab-name"
+            name="Name"
+            maxLength={100}
+            defaultValue={initialLab?.Name}
+            required
+          />
         </div>
 
         <div className="space-y-2">
@@ -91,13 +111,20 @@ export default function LabForm({ onSubmit }: LabFormProps) {
             id="lab-department"
             name="Department"
             maxLength={100}
+            defaultValue={initialLab?.Department}
             required
           />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="lab-location">Location</Label>
-          <Input id="lab-location" name="Location" maxLength={255} required />
+          <Input
+            id="lab-location"
+            name="Location"
+            maxLength={255}
+            defaultValue={initialLab?.Location}
+            required
+          />
         </div>
 
         {error && (
@@ -107,7 +134,7 @@ export default function LabForm({ onSubmit }: LabFormProps) {
         )}
 
         <Button type="submit" className="w-full">
-          {isSaving ? "Creating..." : "Create lab"}
+          {isSaving ? "Saving..." : isEditing ? "Update lab" : "Create lab"}
         </Button>
       </fieldset>
     </form>

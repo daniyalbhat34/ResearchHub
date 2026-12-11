@@ -2,7 +2,7 @@ import { pool } from "../db";
 
 export async function getUserByEmail(email: string) {
   const result = await pool.query(
-    `SELECT User_Id, Is_Active, Google_Sub FROM APP_USER WHERE LOWER(Email) = LOWER($1)`,
+    `SELECT User_Id, Is_Active, Google_Sub, Platform_Role FROM APP_USER WHERE LOWER(Email) = LOWER($1)`,
     [email],
   );
 

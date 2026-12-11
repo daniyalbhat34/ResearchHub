@@ -1,5 +1,6 @@
-import { MapPin, Microscope } from "lucide-react";
+import { MapPin, Microscope, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "../../components/ui/badge";
+import { Button } from "../ui/button";
 import {
   Card,
   CardContent,
@@ -14,7 +15,13 @@ export type Lab = {
   Location: string;
 };
 
-export default function LabCard({ lab }: { lab: Lab }) {
+type LabCardProps = {
+  lab: Lab;
+  onEdit: (lab: Lab) => void;
+  onDelete: (lab: Lab) => void;
+};
+
+export default function LabCard({ lab, onEdit, onDelete }: LabCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -37,6 +44,22 @@ export default function LabCard({ lab }: { lab: Lab }) {
         <div className="flex items-start gap-2 text-sm">
           <MapPin className="size-4 shrink-0" aria-hidden="true" />
           <span>{lab.Location}</span>
+        </div>
+
+        <div className="flex gap-2 pt-3">
+          <Button type="button" variant="outline" onClick={() => onEdit(lab)}>
+            <Pencil className="size-4" aria-hidden="true" />
+            Edit
+          </Button>
+
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={() => onDelete(lab)}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+            Delete
+          </Button>
         </div>
       </CardContent>
     </Card>
