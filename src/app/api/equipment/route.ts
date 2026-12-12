@@ -55,10 +55,7 @@ async function requireAdmin(request: Request) {
   const user = await getCurrentUser();
 
   if (user.platform_role !== "admin") {
-    throw new ApiError(
-      403,
-      "Only admins can manage equipment.",
-    );
+    throw new ApiError(403, "Only admins can manage equipment.");
   }
 
   const appUrl = process.env.APP_URL;
@@ -72,9 +69,7 @@ async function requireAdmin(request: Request) {
   }
 }
 
-async function readBody(
-  request: Request,
-): Promise<Record<string, unknown>> {
+async function readBody(request: Request): Promise<Record<string, unknown>> {
   let body: unknown;
 
   try {
@@ -90,45 +85,26 @@ async function readBody(
   return body as Record<string, unknown>;
 }
 
-function validateEquipment(
-  body: Record<string, unknown>,
-): EquipmentInput {
-  if (
-    !isValidId(body.Equipment_Id) ||
-    !isValidId(body.Lab_No)
-  ) {
-    throw new ApiError(
-      400,
-      "Enter valid equipment and lab numbers.",
-    );
+function validateEquipment(body: Record<string, unknown>): EquipmentInput {
+  if (!isValidId(body.Equipment_Id) || !isValidId(body.Lab_No)) {
+    throw new ApiError(400, "Enter valid equipment and lab numbers.");
   }
 
-  const Name =
-    typeof body.Name === "string" ? body.Name.trim() : "";
+  const Name = typeof body.Name === "string" ? body.Name.trim() : "";
 
-  const Status =
-    typeof body.Status === "string" ? body.Status.trim() : "";
+  const Status = typeof body.Status === "string" ? body.Status.trim() : "";
 
-  const Type =
-    typeof body.Type === "string" ? body.Type.trim() : "";
+  const Type = typeof body.Type === "string" ? body.Type.trim() : "";
 
   if (!Name || Name.length > 255) {
-    throw new ApiError(
-      400,
-      "Enter a name of at most 255 characters.",
-    );
+    throw new ApiError(400, "Enter a name of at most 255 characters.");
   }
 
   if (!Type || Type.length > 50) {
-    throw new ApiError(
-      400,
-      "Enter a type of at most 50 characters.",
-    );
+    throw new ApiError(400, "Enter a type of at most 50 characters.");
   }
 
-  if (
-    !["Available", "Maintenance", "Out of service"].includes(Status)
-  ) {
+  if (!["Available", "Maintenance", "Out of service"].includes(Status)) {
     throw new ApiError(400, "Select a valid equipment status.");
   }
 
@@ -161,18 +137,13 @@ async function addLabDetails(equipment: EquipmentInput) {
 
 function handleError(error: unknown) {
   if (error instanceof ApiError) {
-    return Response.json(
-      { error: error.message },
-      { status: error.status },
-    );
+    return Response.json({ error: error.message }, { status: error.status });
   }
 
   console.error("Equipment request failed:", error);
 
   const code =
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error
+    typeof error === "object" && error !== null && "code" in error
       ? error.code
       : undefined;
 
@@ -218,9 +189,7 @@ export async function GET() {
       [user.user_id],
     );
 
-    const allowedLabs = new Set(
-      memberships.rows.map((row) => row.lab_no),
-    );
+    const allowedLabs = new Set(memberships.rows.map((row) => row.lab_no));
 
     const accessibleEquipment = equipment.filter((item) =>
       allowedLabs.has(item.Lab_No),

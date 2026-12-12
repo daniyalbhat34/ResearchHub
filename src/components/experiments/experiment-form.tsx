@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import {
-  experimentStatuses,
-  type Experiment,
-} from "./experiment-table";
+import { experimentStatuses, type Experiment } from "./experiment-table";
+
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -18,6 +16,7 @@ export type NewExperiment = Pick<
   | "Results"
   | "Lab_No"
   | "Project_Id"
+  | "Researcher_Ids"
 >;
 
 export type ExperimentProjectOption = {
@@ -27,14 +26,22 @@ export type ExperimentProjectOption = {
   Lab_Name: string;
 };
 
+export type ResearcherOption = {
+  Id: number;
+  Name: string;
+  Email?: string;
+};
+
 type ExperimentFormProps = {
   projects: ExperimentProjectOption[];
+  researchers: ResearcherOption[];
   initialExperiment?: Experiment;
   onSubmit: (experiment: NewExperiment) => Promise<void>;
 };
 
 export default function ExperimentForm({
   projects,
+  researchers,
   initialExperiment,
   onSubmit,
 }: ExperimentFormProps) {
@@ -56,9 +63,13 @@ export default function ExperimentForm({
         const Experiment_No = Number(form.get("Experiment_No"));
         const Name = String(form.get("Name") ?? "").trim();
         const Status = String(form.get("Status") ?? "");
-        const Date = String(form.get("Date") ?? "");
+        const dateText = String(form.get("Date") ?? "");
         const Results = String(form.get("Results") ?? "").trim();
         const Project_Id = Number(form.get("Project_Id"));
+
+        const Researcher_Ids = form
+          .getAll("Researcher_Ids")
+          .map((value) => Number(value));
 
         if (
           !Number.isInteger(Experiment_No) ||
@@ -69,7 +80,7 @@ export default function ExperimentForm({
           return;
         }
 
-        if (!Name || Name.length > 255 || !Date) {
+        if (!Name || Name.length > 255 || !dateText) {
           setError("Enter a name of at most 255 characters and a date.");
           return;
         }
@@ -79,12 +90,20 @@ export default function ExperimentForm({
           return;
         }
 
-        const project = projects.find(
-          (item) => item.Project_Id === Project_Id,
-        );
+        const project = projects.find((item) => item.Project_Id === Project_Id);
 
         if (!project) {
           setError("Select a valid project.");
+          return;
+        }
+
+        if (
+          Researcher_Ids.length > 100 ||
+          !Researcher_Ids.every((id) =>
+            researchers.some((researcher) => researcher.Id === id),
+          )
+        ) {
+          setError("Select up to 100 valid researchers.");
           return;
         }
 
@@ -96,10 +115,11 @@ export default function ExperimentForm({
             Experiment_No,
             Name,
             Status,
-            Date,
+            Date: dateText,
             Results,
             Project_Id,
             Lab_No: project.Lab_No,
+            Researcher_Ids,
           });
         } catch (error) {
           setError(
@@ -114,9 +134,7 @@ export default function ExperimentForm({
     >
       <fieldset disabled={isSaving} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="experiment-number">
-            Experiment number
-          </Label>
+          <Label htmlFor="experiment-number">Experiment number</Label>
 
           <Input
             id="experiment-number"
@@ -158,21 +176,14 @@ export default function ExperimentForm({
             </option>
 
             {projects.map((project) => (
-              <option
-                key={project.Project_Id}
-                value={project.Project_Id}
-              >
+              <option key={project.Project_Id} value={project.Project_Id}>
                 {project.Title} — {project.Lab_Name}
               </option>
             ))}
           </select>
-
-          <p className="text-xs text-muted-foreground">
-            The experiment uses the selected project's lab.
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="experiment-status">Status</Label>
 
@@ -186,10 +197,7 @@ export default function ExperimentForm({
                 !experimentStatuses.some(
                   (status) => status === initialExperiment.Status,
                 ) && (
-                  <option
-                    value={initialExperiment.Status}
-                    disabled
-                  >
+                  <option value={initialExperiment.Status} disabled>
                     Select a supported status
                   </option>
                 )}
@@ -215,6 +223,49 @@ export default function ExperimentForm({
           </div>
         </div>
 
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">
+            Assigned researchers
+          </legend>
+
+          <div className="max-h-40 space-y-3 overflow-y-auto rounded-md border p-3">
+            {researchers.length > 0 ? (
+              researchers.map((researcher) => (
+                <label
+                  key={researcher.Id}
+                  className="flex cursor-pointer items-start gap-3 text-sm"
+                >
+                  <input
+                    type="checkbox"
+                    name="Researcher_Ids"
+                    value={researcher.Id}
+                    defaultChecked={
+                      initialExperiment?.Researcher_Ids?.includes(
+                        researcher.Id,
+                      ) ?? false
+                    }
+                    className="mt-1 size-4 accent-violet-600"
+                  />
+
+                  <span>
+                    <span className="font-medium">{researcher.Name}</span>
+
+                    {researcher.Email && (
+                      <span className="block text-xs text-muted-foreground">
+                        {researcher.Email}
+                      </span>
+                    )}
+                  </span>
+                </label>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No researcher profiles available.
+              </p>
+            )}
+          </div>
+        </fieldset>
+
         <div className="space-y-2">
           <Label htmlFor="experiment-results">Results</Label>
 
@@ -223,16 +274,10 @@ export default function ExperimentForm({
             name="Results"
             rows={4}
             defaultValue={initialExperiment?.Results}
-            placeholder="Record results when they become available."
+            placeholder="Record results when available."
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           />
         </div>
-
-        {projects.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            Create a project before adding an experiment.
-          </p>
-        )}
 
         {error && (
           <p role="alert" className="text-sm text-destructive">

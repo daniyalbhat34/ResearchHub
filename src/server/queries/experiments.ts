@@ -6,7 +6,7 @@ export async function getExperiments() {
       exp.Experiment_No AS "Experiment_No",
       exp.Name          AS "Name",
       exp.Status        AS "Status",
-      exp.Date          AS "Date",
+      TO_CHAR(exp.Date, 'YYYY-MM-DD') AS "Date",
       exp.Results       AS "Results",
       exp.Lab_No        AS "Lab_No",
       exp.Project_Id    AS "Project_Id",
@@ -35,7 +35,7 @@ export async function createExperiment(newExperiment: {
        Experiment_No AS "Experiment_No",
        Name          AS "Name",
        Status        AS "Status",
-       Date          AS "Date",
+       TO_CHAR(Date, 'YYYY-MM-DD') AS "Date",
        Results       AS "Results",
        Lab_No        AS "Lab_No",
        Project_Id    AS "Project_Id"`,
@@ -69,7 +69,7 @@ export async function updateExperiment(target: {
        Experiment_No AS "Experiment_No",
        Name          AS "Name",
        Status        AS "Status",
-       Date          AS "Date",
+       TO_CHAR(Date, 'YYYY-MM-DD') AS "Date",
        Results       AS "Results",
        Lab_No        AS "Lab_No",
        Project_Id    AS "Project_Id"`,
@@ -91,14 +91,12 @@ export async function deleteExperiment(experiment: { Experiment_No: number }) {
   try {
     await client.query("BEGIN");
 
-    await client.query(
-      "DELETE FROM PERFORMS WHERE Experiment_No = $1",
-      [experiment.Experiment_No],
-    );
-    await client.query(
-      "DELETE FROM REQUIRES WHERE Experiment_No = $1",
-      [experiment.Experiment_No],
-    );
+    await client.query("DELETE FROM PERFORMS WHERE Experiment_No = $1", [
+      experiment.Experiment_No,
+    ]);
+    await client.query("DELETE FROM REQUIRES WHERE Experiment_No = $1", [
+      experiment.Experiment_No,
+    ]);
 
     const result = await client.query(
       `DELETE FROM EXPERIMENT WHERE Experiment_No = $1

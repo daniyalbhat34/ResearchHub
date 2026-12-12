@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
+
 import PublicationCard, {
   type Publication,
 } from "../../../components/publications/publication-card";
 import PublicationForm, {
   type NewPublication,
   type PublicationProjectOption,
+  type AuthorOption,
 } from "../../../components/publications/publication-form";
+
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import {
@@ -22,14 +25,21 @@ import {
 export default function PublicationsPage() {
   const [publications, setPublications] = useState<Publication[]>([]);
   const [projects, setProjects] = useState<PublicationProjectOption[]>([]);
+  const [researchers, setResearchers] = useState<AuthorOption[]>([]);
+
   const [search, setSearch] = useState("");
   const [projectFilter, setProjectFilter] = useState("All");
+
   const [isOpen, setIsOpen] = useState(false);
-  const [editingPublication, setEditingPublication] = useState<Publication | null>(null);
+  const [editingPublication, setEditingPublication] =
+    useState<Publication | null>(null);
+
   const [isLoading, setIsLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [canManage, setCanManage] = useState(false);
-  const [error, setError] = useState("");
+
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     async function loadData() {
@@ -41,12 +51,20 @@ export default function PublicationsPage() {
             fetch("/api/me"),
           ]);
 
-        if (
-          !publicationsResponse.ok ||
-          !projectsResponse.ok ||
-          !userResponse.ok
-        ) {
-          throw new Error("Could not load publication data.");
+        if (!publicationsResponse.ok) {
+          throw new Error(
+            `Could not load publications (${publicationsResponse.status}).`,
+          );
+        }
+
+        if (!projectsResponse.ok) {
+          throw new Error(
+            `Could not load projects (${projectsResponse.status}).`,
+          );
+        }
+
+        if (!userResponse.ok) {
+          throw new Error("Could not load account permissions.");
         }
 
         const publicationData: Publication[] =
@@ -56,12 +74,26 @@ export default function PublicationsPage() {
           await projectsResponse.json();
 
         const userData = await userResponse.json();
+        const isAdmin = userData.platformRole === "admin";
+
+        let authorData: AuthorOption[] = [];
+
+        if (isAdmin) {
+          const researchersResponse = await fetch("/api/researchers");
+
+          if (!researchersResponse.ok) {
+            throw new Error("Could not load author options.");
+          }
+
+          authorData = await researchersResponse.json();
+        }
 
         setPublications(publicationData);
         setProjects(projectData);
-        setCanManage(userData.platformRole === "admin");
+        setResearchers(authorData);
+        setCanManage(isAdmin);
       } catch (error) {
-        setError(
+        setLoadError(
           error instanceof Error
             ? error.message
             : "Could not load publication data.",
@@ -75,12 +107,11 @@ export default function PublicationsPage() {
   }, []);
 
   const filteredPublications = publications.filter((publication) => {
-    const matchesSearch =
-      `${publication.Title} ${publication.Project_Title} ${
-        publication.Lab_Name
-      } ${publication.Year}`
-        .toLowerCase()
-        .includes(search.trim().toLowerCase());
+    const matchesSearch = `${publication.Title} ${publication.Authors} ${
+      publication.Project_Title
+    } ${publication.Lab_Name} ${publication.Year}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
 
     const matchesProject =
       projectFilter === "All" ||
@@ -94,22 +125,16 @@ export default function PublicationsPage() {
   ): Promise<void> {
     const isEditing = editingPublication !== null;
 
-    if (!isEditing) {
-      const alreadyExists = publications.some(
-        (item) =>
-          item.Publication_No === publication.Publication_No,
-      );
-
-      if (alreadyExists) {
-        throw new Error(
-          "A publication with this number already exists.",
-        );
-      }
+    if (
+      !isEditing &&
+      publications.some(
+        (item) => item.Publication_No === publication.Publication_No,
+      )
+    ) {
+      throw new Error("A publication with this number already exists.");
     }
 
-    const url = "/api/publications";
-
-    const response = await fetch(url, {
+    const response = await fetch("/api/publications", {
       method: isEditing ? "PUT" : "POST",
       headers: {
         "Content-Type": "application/json",
@@ -151,7 +176,7 @@ export default function PublicationsPage() {
 
     if (!confirmed) return;
 
-    setError("");
+    setActionError("");
     setDeletingId(publication.Publication_No);
 
     try {
@@ -161,25 +186,23 @@ export default function PublicationsPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-        Publication_No: publication.Publication_No,
-      }),
-    });
+          Publication_No: publication.Publication_No,
+        }),
+      });
+
       if (!response.ok) {
         const data = await response.json();
 
-        throw new Error(
-          data.error ?? "Could not delete publication.",
-        );
+        throw new Error(data.error ?? "Could not delete publication.");
       }
 
       setPublications((current) =>
         current.filter(
-          (item) =>
-            item.Publication_No !== publication.Publication_No,
+          (item) => item.Publication_No !== publication.Publication_No,
         ),
       );
     } catch (error) {
-      setError(
+      setActionError(
         error instanceof Error
           ? error.message
           : "Could not delete publication.",
@@ -193,9 +216,7 @@ export default function PublicationsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Publications
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight">Publications</h1>
 
           <p className="mt-2 text-muted-foreground">
             Organize research publications across your labs.
@@ -204,7 +225,11 @@ export default function PublicationsPage() {
 
         {canManage && (
           <Button
-            disabled={projects.length === 0}
+            disabled={
+              projects.length === 0 ||
+              researchers.length === 0 ||
+              deletingId !== null
+            }
             onClick={() => {
               setEditingPublication(null);
               setIsOpen(true);
@@ -225,7 +250,7 @@ export default function PublicationsPage() {
 
           <Input
             aria-label="Search publications"
-            placeholder="Search titles, projects, labs, or years..."
+            placeholder="Search titles, authors, projects, labs, or years..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="pl-9"
@@ -241,19 +266,16 @@ export default function PublicationsPage() {
           <option value="All">All projects</option>
 
           {projects.map((project) => (
-            <option
-              key={project.Project_Id}
-              value={project.Project_Id}
-            >
+            <option key={project.Project_Id} value={project.Project_Id}>
               {project.Title}
             </option>
           ))}
         </select>
       </div>
 
-      {error && (
+      {actionError && (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {actionError}
         </p>
       )}
 
@@ -267,38 +289,56 @@ export default function PublicationsPage() {
         <p role="status" className="text-sm text-muted-foreground">
           Loading publications...
         </p>
-      ) : filteredPublications.length > 0 ? (
-        <div className="space-y-4">
-          {filteredPublications.map((publication) => (
-            <PublicationCard
-              key={publication.Publication_No}
-              publication={publication}
-              disabled={deletingId !== null}
-              onEdit={
-                canManage
-                  ? (selectedPublication) => {
-                      setEditingPublication(selectedPublication);
-                      setIsOpen(true);
-                    }
-                  : undefined
-              }
-              onDelete={
-                canManage
-                  ? (selectedPublication) => {
-                      void handleDeletePublication(
-                        selectedPublication,
-                      );
-                    }
-                  : undefined
-              }
-            />
-          ))}
-        </div>
-      ) : !error ? (
-        <p className="rounded-xl border border-dashed p-12 text-center text-muted-foreground">
-          No publications found.
+      ) : loadError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {loadError}
         </p>
-      ) : null}
+      ) : (
+        <>
+          {canManage && projects.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              Create a project before adding a publication.
+            </p>
+          )}
+
+          {canManage && researchers.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              Add researcher profiles before assigning authors.
+            </p>
+          )}
+
+          {filteredPublications.length > 0 ? (
+            <div className="space-y-4">
+              {filteredPublications.map((publication) => (
+                <PublicationCard
+                  key={publication.Publication_No}
+                  publication={publication}
+                  disabled={deletingId !== null}
+                  onEdit={
+                    canManage
+                      ? (selected) => {
+                          setEditingPublication(selected);
+                          setIsOpen(true);
+                        }
+                      : undefined
+                  }
+                  onDelete={
+                    canManage
+                      ? (selected) => {
+                          void handleDeletePublication(selected);
+                        }
+                      : undefined
+                  }
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-xl border border-dashed p-12 text-center text-muted-foreground">
+              No publications found.
+            </p>
+          )}
+        </>
+      )}
 
       <Dialog
         open={isOpen}
@@ -310,16 +350,14 @@ export default function PublicationsPage() {
           }
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingPublication
-                ? "Edit publication"
-                : "Add a publication"}
+              {editingPublication ? "Edit publication" : "Add a publication"}
             </DialogTitle>
 
             <DialogDescription>
-              Enter the publication details and select its project.
+              Enter the publication details and select its authors.
             </DialogDescription>
           </DialogHeader>
 
@@ -327,6 +365,7 @@ export default function PublicationsPage() {
             <PublicationForm
               key={editingPublication?.Publication_No ?? "new"}
               projects={projects}
+              researchers={researchers}
               initialPublication={editingPublication ?? undefined}
               onSubmit={handleSavePublication}
             />

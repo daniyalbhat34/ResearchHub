@@ -1,63 +1,55 @@
-import { BookOpen, FlaskConical, Users } from "lucide-react";
+import { FlaskConical } from "lucide-react";
+import type { ExperimentSummary } from "../../server/queries/dashboard";
 
+import { Badge } from "../ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
-const activities = [
-  {
-    id: 1,
-    title: "Experiment completed",
-    description: "Vehicle detection benchmark in Traffic AI was completed.",
-    time: "12 minutes ago",
-    icon: FlaskConical,
-  },
-  {
-    id: 2,
-    title: "New publication added",
-    description: "A research paper on campus energy forecasting was added.",
-    time: "2 hours ago",
-    icon: BookOpen,
-  },
-  {
-    id: 3,
-    title: "Researcher joined lab",
-    description: "A new researcher joined the AI Systems Lab.",
-    time: "5 hours ago",
-    icon: Users,
-  },
-];
+const statusStyles: Record<string, string> = {
+  Queued: "bg-violet-100 text-violet-700",
+  Running: "bg-blue-100 text-blue-700",
+  Completed: "bg-green-100 text-green-700",
+  Failed: "bg-red-100 text-red-700",
+};
 
-export default function ResearchActivity() {
+export default function ResearchActivity({
+  experiments,
+}: {
+  experiments: ExperimentSummary[];
+}) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Research Activity</CardTitle>
+        <CardTitle>Experiment Overview</CardTitle>
       </CardHeader>
 
       <CardContent>
-        <ul className="divide-y">
-          {activities.map((activity) => (
-            <li
-              key={activity.id}
-              className="flex items-start gap-4 py-4 first:pt-0 last:pb-0"
-            >
-              <div className="rounded-xl bg-violet-100 p-3 text-violet-600">
-                <activity.icon className="size-5" aria-hidden="true" />
+        {experiments.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {experiments.map((experiment) => (
+              <div
+                key={experiment.Status}
+                className="flex items-center gap-4 rounded-xl border p-4"
+              >
+                <div className="rounded-xl bg-violet-100 p-3 text-violet-600">
+                  <FlaskConical className="size-5" aria-hidden="true" />
+                </div>
+
+                <div className="space-y-2">
+                  <Badge
+                    variant="secondary"
+                    className={statusStyles[experiment.Status]}
+                  >
+                    {experiment.Status}
+                  </Badge>
+
+                  <p className="text-2xl font-bold">{experiment.Count}</p>
+                </div>
               </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{activity.title}</p>
-
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {activity.description}
-                </p>
-
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {activity.time}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No experiments found.</p>
+        )}
       </CardContent>
     </Card>
   );

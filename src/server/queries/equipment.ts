@@ -35,7 +35,13 @@ export async function createEquipment(newEquipment: {
       Status       AS "Status",
       Type         AS "Type",
       Lab_No       AS "Lab_No"`,
-    [newEquipment.Equipment_Id, newEquipment.Name, newEquipment.Status, newEquipment.Type, newEquipment.Lab_No],
+    [
+      newEquipment.Equipment_Id,
+      newEquipment.Name,
+      newEquipment.Status,
+      newEquipment.Type,
+      newEquipment.Lab_No,
+    ],
   );
 
   return insertEquipment.rows[0];
@@ -61,15 +67,19 @@ export async function updateEquipment(targetEquipment: {
       Status AS "Status",
       Type AS "Type",
       Lab_No AS "Lab_No"`,
-    [targetEquipment.Equipment_Id, targetEquipment.Name, targetEquipment.Status, targetEquipment.Type, targetEquipment.Lab_No],
+    [
+      targetEquipment.Equipment_Id,
+      targetEquipment.Name,
+      targetEquipment.Status,
+      targetEquipment.Type,
+      targetEquipment.Lab_No,
+    ],
   );
 
   return updateLabs.rows[0];
 }
 
-export async function deleteEquipment(equipment: {
-  Equipment_Id: number;
-}) {
+export async function deleteEquipment(equipment: { Equipment_Id: number }) {
   const deleteEquipment = await pool.query(
     `DELETE FROM EQUIPMENT
      WHERE Equipment_Id = $1

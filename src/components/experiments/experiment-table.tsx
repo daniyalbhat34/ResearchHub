@@ -28,6 +28,7 @@ export type Experiment = {
   Project_Title: string;
   Lab_Name: string;
   Researchers: string;
+  Researcher_Ids: number[];
 };
 
 const statusStyles: Record<string, string> = {
@@ -70,12 +71,14 @@ export default function ExperimentTable({
         {experiments.length > 0 ? (
           experiments.map((experiment) => (
             <TableRow key={experiment.Experiment_No}>
-              <TableCell>
-                <p className="font-medium">{experiment.Name}</p>
+              <TableCell className="align-top">
+                <div className="flex flex-col gap-2">
+                  <p className="font-medium leading-5">{experiment.Name}</p>
 
-                <p className="text-xs text-muted-foreground">
-                  #{experiment.Experiment_No}
-                </p>
+                  <p className="text-xs leading-4 text-muted-foreground">
+                    Experiment #{experiment.Experiment_No}
+                  </p>
+                </div>
               </TableCell>
 
               <TableCell>
@@ -86,9 +89,7 @@ export default function ExperimentTable({
                 </p>
               </TableCell>
 
-              <TableCell>
-                {experiment.Researchers || "Unassigned"}
-              </TableCell>
+              <TableCell>{experiment.Researchers || "Unassigned"}</TableCell>
 
               <TableCell>
                 <Badge
@@ -100,9 +101,7 @@ export default function ExperimentTable({
               </TableCell>
 
               <TableCell className="whitespace-nowrap">
-                <time dateTime={experiment.Date}>
-                  {experiment.Date}
-                </time>
+                <time dateTime={experiment.Date}>{experiment.Date}</time>
               </TableCell>
 
               <TableCell>
@@ -123,10 +122,7 @@ export default function ExperimentTable({
                         aria-label={`Edit ${experiment.Name}`}
                         onClick={() => onEdit(experiment)}
                       >
-                        <Pencil
-                          className="size-4"
-                          aria-hidden="true"
-                        />
+                        <Pencil className="size-4" aria-hidden="true" />
                       </Button>
                     )}
 
@@ -139,10 +135,7 @@ export default function ExperimentTable({
                         aria-label={`Delete ${experiment.Name}`}
                         onClick={() => onDelete(experiment)}
                       >
-                        <Trash2
-                          className="size-4"
-                          aria-hidden="true"
-                        />
+                        <Trash2 className="size-4" aria-hidden="true" />
                       </Button>
                     )}
                   </div>

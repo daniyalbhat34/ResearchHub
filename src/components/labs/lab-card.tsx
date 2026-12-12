@@ -3,12 +3,7 @@ import { MapPin, Microscope, Pencil, Trash2 } from "lucide-react";
 
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 export type Lab = {
   Lab_No: number;
@@ -23,11 +18,7 @@ type LabCardProps = {
   onDelete?: (lab: Lab) => void;
 };
 
-export default function LabCard({
-  lab,
-  onEdit,
-  onDelete,
-}: LabCardProps) {
+export default function LabCard({ lab, onEdit, onDelete }: LabCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -40,10 +31,7 @@ export default function LabCard({
         </div>
 
         <CardTitle className="mt-4 text-lg">
-          <Link
-            href={`/labs/${lab.Lab_No}`}
-            className="hover:text-violet-600"
-          >
+          <Link href={`/labs/${lab.Lab_No}`} className="hover:text-violet-600">
             {lab.Name}
           </Link>
         </CardTitle>

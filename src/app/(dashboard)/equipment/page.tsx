@@ -30,8 +30,9 @@ export default function EquipmentPage() {
   const [statusFilter, setStatusFilter] = useState("All");
 
   const [isOpen, setIsOpen] = useState(false);
-  const [editingEquipment, setEditingEquipment] =
-    useState<Equipment | null>(null);
+  const [editingEquipment, setEditingEquipment] = useState<Equipment | null>(
+    null,
+  );
 
   const [canManage, setCanManage] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,19 +49,13 @@ export default function EquipmentPage() {
             fetch("/api/me"),
           ]);
 
-        if (
-          !equipmentResponse.ok ||
-          !labsResponse.ok ||
-          !userResponse.ok
-        ) {
+        if (!equipmentResponse.ok || !labsResponse.ok || !userResponse.ok) {
           throw new Error("Could not load equipment data.");
         }
 
-        const equipmentData: Equipment[] =
-          await equipmentResponse.json();
+        const equipmentData: Equipment[] = await equipmentResponse.json();
 
-        const labData: EquipmentLabOption[] =
-          await labsResponse.json();
+        const labData: EquipmentLabOption[] = await labsResponse.json();
 
         const userData = await userResponse.json();
 
@@ -82,10 +77,9 @@ export default function EquipmentPage() {
   }, []);
 
   const filteredEquipment = equipment.filter((item) => {
-    const matchesSearch =
-      `${item.Name} ${item.Type} ${item.Lab_Name}`
-        .toLowerCase()
-        .includes(search.trim().toLowerCase());
+    const matchesSearch = `${item.Name} ${item.Type} ${item.Lab_Name}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
 
     const matchesStatus =
       statusFilter === "All" || item.Status === statusFilter;
@@ -93,20 +87,14 @@ export default function EquipmentPage() {
     return matchesSearch && matchesStatus;
   });
 
-  async function handleSaveEquipment(
-    item: NewEquipment,
-  ): Promise<void> {
+  async function handleSaveEquipment(item: NewEquipment): Promise<void> {
     const isEditing = editingEquipment !== null;
 
     if (
       !isEditing &&
-      equipment.some(
-        (existing) => existing.Equipment_Id === item.Equipment_Id,
-      )
+      equipment.some((existing) => existing.Equipment_Id === item.Equipment_Id)
     ) {
-      throw new Error(
-        "Equipment with this number already exists.",
-      );
+      throw new Error("Equipment with this number already exists.");
     }
 
     const url = "/api/equipment";
@@ -141,9 +129,7 @@ export default function EquipmentPage() {
     setEditingEquipment(null);
   }
 
-  async function handleDeleteEquipment(
-    item: Equipment,
-  ): Promise<void> {
+  async function handleDeleteEquipment(item: Equipment): Promise<void> {
     if (deletingId !== null) return;
 
     const confirmed = window.confirm(
@@ -157,20 +143,18 @@ export default function EquipmentPage() {
 
     try {
       const response = await fetch("/api/equipment", {
-  method: "DELETE",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    Equipment_Id: item.Equipment_Id,
-  }),
-});
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          Equipment_Id: item.Equipment_Id,
+        }),
+      });
       if (!response.ok) {
         const data = await response.json();
 
-        throw new Error(
-          data.error ?? "Could not delete equipment.",
-        );
+        throw new Error(data.error ?? "Could not delete equipment.");
       }
 
       setEquipment((current) =>
@@ -180,9 +164,7 @@ export default function EquipmentPage() {
       );
     } catch (error) {
       setError(
-        error instanceof Error
-          ? error.message
-          : "Could not delete equipment.",
+        error instanceof Error ? error.message : "Could not delete equipment.",
       );
     } finally {
       setDeletingId(null);
@@ -193,9 +175,7 @@ export default function EquipmentPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Equipment
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight">Equipment</h1>
 
           <p className="mt-2 text-muted-foreground">
             Browse shared equipment and its operational status.

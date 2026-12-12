@@ -4,15 +4,13 @@ import {
   CalendarDays,
   FolderKanban,
   Microscope,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 
 import { Badge } from "../ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../ui/card";
+import { Button } from "../ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 export type Project = {
   Project_Id: number;
@@ -23,11 +21,19 @@ export type Project = {
   Lab_Name: string;
 };
 
+type ProjectCardProps = {
+  project: Project;
+  onEdit?: (project: Project) => void;
+  onDelete?: (project: Project) => void;
+  disabled?: boolean;
+};
+
 export default function ProjectCard({
   project,
-}: {
-  project: Project;
-}) {
+  onEdit,
+  onDelete,
+  disabled = false,
+}: ProjectCardProps) {
   return (
     <Card className="flex h-full flex-col">
       <CardHeader>
@@ -36,9 +42,7 @@ export default function ProjectCard({
             <FolderKanban className="size-5" aria-hidden="true" />
           </div>
 
-          <Badge variant="secondary">
-            Project #{project.Project_Id}
-          </Badge>
+          <Badge variant="secondary">Project #{project.Project_Id}</Badge>
         </div>
 
         <CardTitle className="mt-4 text-lg">
@@ -52,9 +56,7 @@ export default function ProjectCard({
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col gap-4">
-        <p className="text-sm text-muted-foreground">
-          {project.Description}
-        </p>
+        <p className="text-sm text-muted-foreground">{project.Description}</p>
 
         <div className="flex items-center gap-2 text-sm">
           <Microscope
@@ -82,6 +84,34 @@ export default function ProjectCard({
           View project
           <ArrowUpRight className="size-4" aria-hidden="true" />
         </Link>
+
+        {(onEdit || onDelete) && (
+          <div className="flex gap-2">
+            {onEdit && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disabled}
+                onClick={() => onEdit(project)}
+              >
+                <Pencil className="size-4" aria-hidden="true" />
+                Edit
+              </Button>
+            )}
+
+            {onDelete && (
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={disabled}
+                onClick={() => onDelete(project)}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                Delete
+              </Button>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

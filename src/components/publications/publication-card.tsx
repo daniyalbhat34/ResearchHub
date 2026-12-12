@@ -2,12 +2,7 @@ import { BookOpen, ExternalLink, Pencil, Trash2 } from "lucide-react";
 
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 export type Publication = {
   Publication_No: number;
@@ -18,6 +13,7 @@ export type Publication = {
   Project_Title: string;
   Lab_Name: string;
   Authors: string;
+  Author_Ids: number[];
 };
 
 type PublicationCardProps = {
@@ -44,9 +40,7 @@ export default function PublicationCard({
           </div>
 
           <div className="min-w-0 flex-1">
-            <CardTitle className="text-lg">
-              {publication.Title}
-            </CardTitle>
+            <CardTitle className="text-lg">{publication.Title}</CardTitle>
 
             <p className="mt-2 text-sm text-muted-foreground">
               Publication #{publication.Publication_No}
@@ -68,9 +62,7 @@ export default function PublicationCard({
             {publication.Project_Title}
           </p>
 
-          <p className="text-muted-foreground">
-            {publication.Lab_Name}
-          </p>
+          <p className="text-muted-foreground">{publication.Lab_Name}</p>
         </div>
 
         {isSafeUrl && (

@@ -6,19 +6,13 @@ export async function GET() {
     const session = await auth();
 
     if (!session?.user?.email) {
-      return Response.json(
-        { error: "Please sign in." },
-        { status: 401 },
-      );
+      return Response.json({ error: "Please sign in." }, { status: 401 });
     }
 
     const user = await getUserByEmail(session.user.email);
 
     if (!user || !user.is_active) {
-      return Response.json(
-        { error: "Access denied." },
-        { status: 403 },
-      );
+      return Response.json({ error: "Access denied." }, { status: 403 });
     }
 
     return Response.json(

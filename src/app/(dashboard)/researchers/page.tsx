@@ -48,21 +48,15 @@ export default function ResearchersPage() {
       researcher.Name,
       researcher.Email,
       researcher.Position,
-      ...researcher.Labs.flatMap((lab) => [
-        lab.Name,
-        lab.Department,
-      ]),
+      ...researcher.Labs.flatMap((lab) => [lab.Name, lab.Department]),
     ]
       .join(" ")
       .toLowerCase();
 
-    const matchesSearch = searchableText.includes(
-      search.trim().toLowerCase(),
-    );
+    const matchesSearch = searchableText.includes(search.trim().toLowerCase());
 
     const matchesPosition =
-      positionFilter === "All" ||
-      researcher.Position === positionFilter;
+      positionFilter === "All" || researcher.Position === positionFilter;
 
     return matchesSearch && matchesPosition;
   });
@@ -70,9 +64,7 @@ export default function ResearchersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Researchers
-        </h1>
+        <h1 className="text-3xl font-bold tracking-tight">Researchers</h1>
 
         <p className="mt-2 text-muted-foreground">
           Discover researchers and their research labs.
@@ -98,9 +90,7 @@ export default function ResearchersPage() {
         <select
           aria-label="Filter researchers by position"
           value={positionFilter}
-          onChange={(event) =>
-            setPositionFilter(event.target.value)
-          }
+          onChange={(event) => setPositionFilter(event.target.value)}
           className="h-9 rounded-md border border-input bg-background px-3 text-sm"
         >
           <option value="All">All positions</option>
@@ -123,27 +113,19 @@ export default function ResearchersPage() {
         </p>
       ) : (
         <>
-          <p
-            role="status"
-            className="text-sm text-muted-foreground"
-          >
+          <p role="status" className="text-sm text-muted-foreground">
             {filteredResearchers.length} researchers found
           </p>
 
           {filteredResearchers.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
               {filteredResearchers.map((researcher) => (
-                <ResearcherCard
-                  key={researcher.Id}
-                  researcher={researcher}
-                />
+                <ResearcherCard key={researcher.Id} researcher={researcher} />
               ))}
             </div>
           ) : (
             <div className="rounded-xl border border-dashed p-12 text-center">
-              <h2 className="font-semibold">
-                No researchers found
-              </h2>
+              <h2 className="font-semibold">No researchers found</h2>
 
               <p className="mt-2 text-sm text-muted-foreground">
                 Try another search or position filter.

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
-
 import ExperimentTable, {
   experimentStatuses,
   type Experiment,
@@ -10,6 +9,7 @@ import ExperimentTable, {
 import ExperimentForm, {
   type NewExperiment,
   type ExperimentProjectOption,
+  type ResearcherOption,
 } from "../../../components/experiments/experiment-form";
 
 import { Button } from "../../../components/ui/button";
@@ -25,15 +25,16 @@ import { Input } from "../../../components/ui/input";
 
 export default function ExperimentsPage() {
   const [experiments, setExperiments] = useState<Experiment[]>([]);
-  const [projects, setProjects] =
-    useState<ExperimentProjectOption[]>([]);
+  const [projects, setProjects] = useState<ExperimentProjectOption[]>([]);
+  const [researchers, setResearchers] = useState<ResearcherOption[]>([]);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [isOpen, setIsOpen] = useState(false);
 
-  const [editingExperiment, setEditingExperiment] =
-    useState<Experiment | null>(null);
+  const [editingExperiment, setEditingExperiment] = useState<Experiment | null>(
+    null,
+  );
 
   const [isLoading, setIsLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -58,13 +59,25 @@ export default function ExperimentsPage() {
           throw new Error("Could not load experiment data.");
         }
 
-        const experimentData: Experiment[] =
-          await experimentsResponse.json();
+        const experimentData: Experiment[] = await experimentsResponse.json();
 
         const projectData: ExperimentProjectOption[] =
           await projectsResponse.json();
 
         const userData = await userResponse.json();
+
+        if (userData.platformRole === "admin") {
+          const researchersResponse = await fetch("/api/researchers");
+
+          if (!researchersResponse.ok) {
+            throw new Error("Could not load researcher options.");
+          }
+
+          const researcherData: ResearcherOption[] =
+            await researchersResponse.json();
+
+          setResearchers(researcherData);
+        }
 
         setExperiments(experimentData);
         setProjects(projectData);
@@ -84,16 +97,14 @@ export default function ExperimentsPage() {
   }, []);
 
   const filteredExperiments = experiments.filter((experiment) => {
-    const matchesSearch =
-      `${experiment.Name} ${experiment.Project_Title} ${
-        experiment.Lab_Name
-      } ${experiment.Researchers ?? ""}`
-        .toLowerCase()
-        .includes(search.trim().toLowerCase());
+    const matchesSearch = `${experiment.Name} ${experiment.Project_Title} ${
+      experiment.Lab_Name
+    } ${experiment.Researchers ?? ""}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
 
     const matchesStatus =
-      statusFilter === "All" ||
-      experiment.Status === statusFilter;
+      statusFilter === "All" || experiment.Status === statusFilter;
 
     return matchesSearch && matchesStatus;
   });
@@ -106,18 +117,13 @@ export default function ExperimentsPage() {
     if (
       !isEditing &&
       experiments.some(
-        (item) =>
-          item.Experiment_No === experiment.Experiment_No,
+        (item) => item.Experiment_No === experiment.Experiment_No,
       )
     ) {
-      throw new Error(
-        "An experiment with this number already exists.",
-      );
+      throw new Error("An experiment with this number already exists.");
     }
 
-    const url = isEditing
-      ? `/api/experiments/${editingExperiment.Experiment_No}`
-      : "/api/experiments";
+    const url = "/api/experiments";
 
     const response = await fetch(url, {
       method: isEditing ? "PUT" : "POST",
@@ -149,9 +155,7 @@ export default function ExperimentsPage() {
     setEditingExperiment(null);
   }
 
-  async function handleDeleteExperiment(
-    experiment: Experiment,
-  ): Promise<void> {
+  async function handleDeleteExperiment(experiment: Experiment): Promise<void> {
     if (deletingId !== null) return;
 
     const confirmed = window.confirm(
@@ -166,32 +170,30 @@ export default function ExperimentsPage() {
     setDeletingId(experiment.Experiment_No);
 
     try {
-      const response = await fetch(
-        `/api/experiments/${experiment.Experiment_No}`,
-        {
-          method: "DELETE",
+      const response = await fetch("/api/experiments", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({
+          Experiment_No: experiment.Experiment_No,
+        }),
+      });
 
       if (!response.ok) {
         const data = await response.json();
 
-        throw new Error(
-          data.error ?? "Could not delete experiment.",
-        );
+        throw new Error(data.error ?? "Could not delete experiment.");
       }
 
       setExperiments((current) =>
         current.filter(
-          (item) =>
-            item.Experiment_No !== experiment.Experiment_No,
+          (item) => item.Experiment_No !== experiment.Experiment_No,
         ),
       );
     } catch (error) {
       setError(
-        error instanceof Error
-          ? error.message
-          : "Could not delete experiment.",
+        error instanceof Error ? error.message : "Could not delete experiment.",
       );
     } finally {
       setDeletingId(null);
@@ -202,9 +204,7 @@ export default function ExperimentsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Experiments
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight">Experiments</h1>
 
           <p className="mt-2 text-muted-foreground">
             Track experiments and results across your projects.
@@ -309,12 +309,10 @@ export default function ExperimentsPage() {
           }
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingExperiment
-                ? "Edit experiment"
-                : "Create an experiment"}
+              {editingExperiment ? "Edit experiment" : "Create an experiment"}
             </DialogTitle>
 
             <DialogDescription>
@@ -326,6 +324,7 @@ export default function ExperimentsPage() {
             <ExperimentForm
               key={editingExperiment?.Experiment_No ?? "new"}
               projects={projects}
+              researchers={researchers}
               initialExperiment={editingExperiment ?? undefined}
               onSubmit={handleSaveExperiment}
             />

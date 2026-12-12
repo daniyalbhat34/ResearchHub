@@ -10,19 +10,13 @@ export async function GET(
     const session = await auth();
 
     if (!session?.user?.email) {
-      return Response.json(
-        { error: "Please sign in." },
-        { status: 401 },
-      );
+      return Response.json({ error: "Please sign in." }, { status: 401 });
     }
 
     const user = await getUserByEmail(session.user.email);
 
     if (!user || !user.is_active) {
-      return Response.json(
-        { error: "Access denied." },
-        { status: 403 },
-      );
+      return Response.json({ error: "Access denied." }, { status: 403 });
     }
 
     const { labId } = await params;
@@ -34,10 +28,7 @@ export async function GET(
       labNo < 1 ||
       labNo > 2147483647
     ) {
-      return Response.json(
-        { error: "Invalid lab number." },
-        { status: 400 },
-      );
+      return Response.json({ error: "Invalid lab number." }, { status: 400 });
     }
 
     const result = await pool.query(
@@ -57,11 +48,7 @@ export async function GET(
                AND M.User_Id = $2
            )
          )`,
-      [
-        labNo,
-        user.user_id,
-        user.platform_role === "admin",
-      ],
+      [labNo, user.user_id, user.platform_role === "admin"],
     );
 
     if (result.rows.length === 0) {
@@ -79,9 +66,6 @@ export async function GET(
   } catch (error) {
     console.error("Could not load lab:", error);
 
-    return Response.json(
-      { error: "Could not load lab." },
-      { status: 500 },
-    );
+    return Response.json({ error: "Could not load lab." }, { status: 500 });
   }
 }

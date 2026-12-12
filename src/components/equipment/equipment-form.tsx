@@ -1,10 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  equipmentStatuses,
-  type Equipment,
-} from "./equipment-card";
+import { equipmentStatuses, type Equipment } from "./equipment-card";
 
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -200,11 +197,7 @@ export default function EquipmentForm({
           </p>
         )}
 
-        <Button
-          type="submit"
-          className="w-full"
-          disabled={labs.length === 0}
-        >
+        <Button type="submit" className="w-full" disabled={labs.length === 0}>
           {isSaving
             ? "Saving..."
             : isEditing

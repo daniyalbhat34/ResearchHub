@@ -1,191 +1,244 @@
+import { auth } from "../../../server/auth";
+import { getUserByEmail } from "../../../server/queries/users";
 import {
   createPublication,
   deletePublication,
   getPublications,
   updatePublication,
+  type PublicationInput,
 } from "../../../server/queries/publications";
 
-export async function GET() {
-  try {
-    const publications = await getPublications();
-    return Response.json(publications);
-  } catch (error) {
-    console.error("Error: couldn't fetch publications:", error);
-    return Response.json(
-      { error: "couldn't fetch publications" },
-      { status: 500 },
-    );
+class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
   }
 }
 
-// Add item
-export async function POST(request: Request) {
-  let body;
-  try {
-    body = await request.json();
-  } catch (error) {
-    console.error("Error: invalid JSON", error);
-    return Response.json({ error: "invalid JSON" }, { status: 400 });
+function isValidId(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 2147483647
+  );
+}
+
+async function getCurrentUser() {
+  const session = await auth();
+
+  if (!session?.user?.email) {
+    throw new ApiError(401, "Please sign in.");
   }
 
-  // Setup the "publication" variable to pass to our actual SQL queries
-  const publication = {
-    Publication_No: body.Publication_No,
-    Year: body.Year,
-    Title: body.Title.trim(),
-    Url: body.Url.trim(),
-    Project_Id: body.Project_Id,
-  };
+  const user = await getUserByEmail(session.user.email);
 
-  try {
-    const publicationToAdd = await createPublication(publication);
-    return Response.json(publicationToAdd, { status: 201 });
-  } catch (error) {
-    console.error("Failed to create publication:", error);
+  if (!user || !user.is_active) {
+    throw new ApiError(403, "Access denied.");
+  }
 
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error
-    ) {
-      if (error.code === "23503") {
-        return Response.json(
-          { error: "Project does not exist." },
-          { status: 400 },
-        );
-      }
-      if (error.code === "23505") {
-        return Response.json(
-          { error: "Publication number or URL already exists." },
-          { status: 409 },
-        );
-      }
-    }
+  return user;
+}
 
-    return Response.json(
-      { error: "Could not create publication" },
-      { status: 500 },
-    );
+async function requireAdmin(request: Request) {
+  const user = await getCurrentUser();
+
+  if (user.platform_role !== "admin") {
+    throw new ApiError(403, "Only admins can manage publications.");
+  }
+
+  const appUrl = process.env.APP_URL;
+
+  if (!appUrl) {
+    throw new Error("APP_URL is missing.");
+  }
+
+  if (request.headers.get("origin") !== new URL(appUrl).origin) {
+    throw new ApiError(403, "Invalid request origin.");
   }
 }
 
-export async function PUT(request: Request) {
-  let body;
-  try {
-    body = await request.json();
-  } catch (error) {
-    console.error("Error: invalid JSON", error);
-    return Response.json({ error: "invalid JSON" }, { status: 400 });
-  }
-
-  // Setup the "publication" variable to pass to our actual SQL queries
-  const publication = {
-    Publication_No: body.Publication_No,
-    Year: body.Year,
-    Title: body.Title.trim(),
-    Url: body.Url.trim(),
-    Project_Id: body.Project_Id,
-  };
-
-  try {
-    const publicationToUpdate = await updatePublication(publication);
-
-    if (!publicationToUpdate) {
-      return Response.json(
-        { error: "Publication not found." },
-        { status: 404 },
-      );
-    }
-
-    return Response.json(publicationToUpdate, { status: 200 });
-  } catch (error) {
-    console.error("Failed to update publication:", error);
-
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error
-    ) {
-      if (error.code === "23503") {
-        return Response.json(
-          { error: "Project does not exist." },
-          { status: 400 },
-        );
-      }
-      if (error.code === "23505") {
-        return Response.json(
-          { error: "URL already exists." },
-          { status: 409 },
-        );
-      }
-    }
-
-    return Response.json(
-      { error: "Could not update publication" },
-      { status: 500 },
-    );
-  }
-}
-
-// Delete row (also removes this publication's AUTHORS entries, but keeps the researchers)
-export async function DELETE(request: Request) {
-  let body;
+async function readBody(request: Request): Promise<Record<string, unknown>> {
+  let body: unknown;
 
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON." }, { status: 400 });
+    throw new ApiError(400, "Invalid JSON.");
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new ApiError(400, "Expected a JSON object.");
+  }
+
+  return body as Record<string, unknown>;
+}
+
+function validatePublication(body: Record<string, unknown>): PublicationInput {
+  if (!isValidId(body.Publication_No) || !isValidId(body.Project_Id)) {
+    throw new ApiError(400, "Enter valid publication and project numbers.");
   }
 
   if (
-    !body ||
-    !Number.isInteger(body.Publication_No) ||
-    body.Publication_No < 1 ||
-    body.Publication_No > 2147483647
+    typeof body.Year !== "number" ||
+    !Number.isInteger(body.Year) ||
+    body.Year < 1 ||
+    body.Year > 9999
   ) {
-    return Response.json(
-      { error: "Enter a valid publication number." },
-      { status: 400 },
-    );
+    throw new ApiError(400, "Enter a year between 1 and 9999.");
+  }
+
+  const Title = typeof body.Title === "string" ? body.Title.trim() : "";
+
+  const Url = typeof body.Url === "string" ? body.Url.trim() : "";
+
+  if (!Title || Title.length > 255) {
+    throw new ApiError(400, "Enter a title of at most 255 characters.");
+  }
+
+  if (!Url || Url.length > 255) {
+    throw new ApiError(400, "Enter a URL of at most 255 characters.");
   }
 
   try {
-    const deletedPublication = await deletePublication({
+    const parsed = new URL(Url);
+
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("Unsupported URL.");
+    }
+  } catch {
+    throw new ApiError(400, "Enter a valid HTTP or HTTPS URL.");
+  }
+
+  if (
+    !Array.isArray(body.Author_Ids) ||
+    body.Author_Ids.length === 0 ||
+    body.Author_Ids.length > 100 ||
+    !body.Author_Ids.every(isValidId)
+  ) {
+    throw new ApiError(400, "Select between 1 and 100 valid authors.");
+  }
+
+  const Author_Ids = [...new Set(body.Author_Ids as number[])];
+
+  return {
+    Publication_No: body.Publication_No,
+    Year: body.Year,
+    Title,
+    Url,
+    Project_Id: body.Project_Id,
+    Author_Ids,
+  };
+}
+
+function handleError(error: unknown) {
+  if (error instanceof ApiError) {
+    return Response.json({ error: error.message }, { status: error.status });
+  }
+
+  console.error("Publication request failed:", error);
+
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? error.code
+      : undefined;
+
+  if (code === "23505") {
+    return Response.json(
+      { error: "Publication number or URL already exists." },
+      { status: 409 },
+    );
+  }
+
+  if (code === "23503") {
+    return Response.json(
+      {
+        error:
+          "A selected project or researcher does not exist, or related records prevent deletion.",
+      },
+      { status: 409 },
+    );
+  }
+
+  return Response.json(
+    { error: "Could not complete the publication request." },
+    { status: 500 },
+  );
+}
+
+export async function GET() {
+  try {
+    const user = await getCurrentUser();
+
+    const publications = await getPublications(
+      user.user_id,
+      user.platform_role === "admin",
+    );
+
+    return Response.json(publications, {
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
+    });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    await requireAdmin(request);
+
+    const body = await readBody(request);
+    const publication = validatePublication(body);
+    const created = await createPublication(publication);
+
+    return Response.json(created, { status: 201 });
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+export async function PUT(request: Request) {
+  try {
+    await requireAdmin(request);
+
+    const body = await readBody(request);
+    const publication = validatePublication(body);
+    const updated = await updatePublication(publication);
+
+    if (!updated) {
+      throw new ApiError(404, "Publication not found.");
+    }
+
+    return Response.json(updated);
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    await requireAdmin(request);
+
+    const body = await readBody(request);
+
+    if (!isValidId(body.Publication_No)) {
+      throw new ApiError(400, "Enter a valid publication number.");
+    }
+
+    const deleted = await deletePublication({
       Publication_No: body.Publication_No,
     });
 
-    if (!deletedPublication) {
-      return Response.json(
-        { error: "Publication not found." },
-        { status: 404 },
-      );
+    if (!deleted) {
+      throw new ApiError(404, "Publication not found.");
     }
 
-    return Response.json(deletedPublication, { status: 200 });
+    return Response.json(deleted);
   } catch (error) {
-    console.error("Failed to delete publication:", error);
-
-    // PUBLICATION is only referenced by AUTHORS, which we delete in the
-    // same statement via CTE, so a 23503 shouldn't occur here. Kept as a
-    // safety net in case other references are added later.
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === "23503"
-    ) {
-      return Response.json(
-        {
-          error:
-            "Remove or reassign this publication's related records before deleting it.",
-        },
-        { status: 409 },
-      );
-    }
-
-    return Response.json(
-      { error: "Could not delete publication." },
-      { status: 500 },
-    );
+    return handleError(error);
   }
 }

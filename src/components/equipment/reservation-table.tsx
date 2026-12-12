@@ -22,9 +22,7 @@ export default function ReservationTable({
   reservations: Reservation[];
 }) {
   const sortedReservations = [...reservations].sort((a, b) =>
-    `${a.date} ${a.startTime}`.localeCompare(
-      `${b.date} ${b.startTime}`,
-    ),
+    `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`),
   );
 
   return (
@@ -47,23 +45,17 @@ export default function ReservationTable({
               </TableCell>
 
               <TableCell className="whitespace-nowrap">
-                <time dateTime={reservation.date}>
-                  {reservation.date}
-                </time>
+                <time dateTime={reservation.date}>{reservation.date}</time>
               </TableCell>
 
               <TableCell className="whitespace-nowrap">
-                <time
-                  dateTime={`${reservation.date}T${reservation.startTime}`}
-                >
+                <time dateTime={`${reservation.date}T${reservation.startTime}`}>
                   {reservation.startTime}
                 </time>
               </TableCell>
 
               <TableCell className="whitespace-nowrap">
-                <time
-                  dateTime={`${reservation.date}T${reservation.endTime}`}
-                >
+                <time dateTime={`${reservation.date}T${reservation.endTime}`}>
                   {reservation.endTime}
                 </time>
               </TableCell>

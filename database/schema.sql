@@ -1,16 +1,13 @@
 BEGIN;
 
--- Remove relationship and authentication tables first.
 DROP TABLE IF EXISTS INVITATION CASCADE;
 DROP TABLE IF EXISTS LAB_MEMBERSHIP CASCADE;
 DROP TABLE IF EXISTS APP_USER CASCADE;
-
 DROP TABLE IF EXISTS REQUIRES CASCADE;
 DROP TABLE IF EXISTS PERFORMS CASCADE;
 DROP TABLE IF EXISTS AUTHORS CASCADE;
 DROP TABLE IF EXISTS WORK_ON CASCADE;
 DROP TABLE IF EXISTS WORKS_IN CASCADE;
-
 DROP TABLE IF EXISTS EQUIPMENT CASCADE;
 DROP TABLE IF EXISTS PUBLICATION CASCADE;
 DROP TABLE IF EXISTS EXPERIMENT CASCADE;
@@ -27,7 +24,6 @@ CREATE TABLE LAB
   Name VARCHAR(100) NOT NULL,
   Department VARCHAR(100) NOT NULL,
   Location VARCHAR(255) NOT NULL,
-
   PRIMARY KEY (Lab_No)
 );
 
@@ -38,24 +34,18 @@ CREATE TABLE PROJECT
   Start_Date DATE NOT NULL,
   Description TEXT NOT NULL,
   Lab_No INT NOT NULL,
-
   PRIMARY KEY (Project_Id),
-
-  FOREIGN KEY (Lab_No)
-    REFERENCES LAB(Lab_No)
+  FOREIGN KEY (Lab_No) REFERENCES LAB(Lab_No)
 );
 
 CREATE TABLE RESEARCHER
 (
   Id INT NOT NULL,
   Name VARCHAR(100) NOT NULL,
-  Email VARCHAR(255) NOT NULL,
+  Email VARCHAR(255) NOT NULL UNIQUE,
   Address VARCHAR(255) NOT NULL,
   Position VARCHAR(100) NOT NULL,
-
   PRIMARY KEY (Id),
-
-  UNIQUE (Email)
 );
 
 CREATE TABLE EXPERIMENT
@@ -67,14 +57,9 @@ CREATE TABLE EXPERIMENT
   Results TEXT NOT NULL,
   Lab_No INT NOT NULL,
   Project_Id INT NOT NULL,
-
   PRIMARY KEY (Experiment_No),
-
-  FOREIGN KEY (Lab_No)
-    REFERENCES LAB(Lab_No),
-
-  FOREIGN KEY (Project_Id)
-    REFERENCES PROJECT(Project_Id)
+  FOREIGN KEY (Lab_No) REFERENCES LAB(Lab_No),
+  FOREIGN KEY (Project_Id) REFERENCES PROJECT(Project_Id)
 );
 
 CREATE TABLE PUBLICATION
@@ -82,15 +67,10 @@ CREATE TABLE PUBLICATION
   Publication_No INT NOT NULL,
   Year INT NOT NULL,
   Title VARCHAR(255) NOT NULL,
-  Url VARCHAR(255) NOT NULL,
+  Url VARCHAR(255) NOT NULL UNIQUE,
   Project_Id INT NOT NULL,
-
   PRIMARY KEY (Publication_No),
-
-  FOREIGN KEY (Project_Id)
-    REFERENCES PROJECT(Project_Id),
-
-  UNIQUE (Url)
+  FOREIGN KEY (Project_Id) REFERENCES PROJECT(Project_Id),
 );
 
 CREATE TABLE EQUIPMENT
@@ -100,84 +80,54 @@ CREATE TABLE EQUIPMENT
   Status VARCHAR(50) NOT NULL,
   Type VARCHAR(50) NOT NULL,
   Lab_No INT NOT NULL,
-
   PRIMARY KEY (Equipment_Id),
-
-  FOREIGN KEY (Lab_No)
-    REFERENCES LAB(Lab_No)
+  FOREIGN KEY (Lab_No) REFERENCES LAB(Lab_No)
 );
-
-
--- Research relationship tables
 
 CREATE TABLE WORKS_IN
 (
   Id INT NOT NULL,
   Lab_No INT NOT NULL,
-
   PRIMARY KEY (Id, Lab_No),
-
-  FOREIGN KEY (Id)
-    REFERENCES RESEARCHER(Id),
-
-  FOREIGN KEY (Lab_No)
-    REFERENCES LAB(Lab_No)
+  FOREIGN KEY (Id) REFERENCES RESEARCHER(Id),
+  FOREIGN KEY (Lab_No) REFERENCES LAB(Lab_No)
 );
 
 CREATE TABLE AUTHORS
 (
   Publication_No INT NOT NULL,
   Id INT NOT NULL,
-
   PRIMARY KEY (Publication_No, Id),
-
-  FOREIGN KEY (Publication_No)
-    REFERENCES PUBLICATION(Publication_No),
-
-  FOREIGN KEY (Id)
-    REFERENCES RESEARCHER(Id)
+  FOREIGN KEY (Publication_No) REFERENCES PUBLICATION(Publication_No),
+  FOREIGN KEY (Id) REFERENCES RESEARCHER(Id)
 );
 
 CREATE TABLE PERFORMS
 (
   Id INT NOT NULL,
   Experiment_No INT NOT NULL,
-
   PRIMARY KEY (Id, Experiment_No),
-
-  FOREIGN KEY (Id)
-    REFERENCES RESEARCHER(Id),
-
-  FOREIGN KEY (Experiment_No)
-    REFERENCES EXPERIMENT(Experiment_No)
+  FOREIGN KEY (Id) REFERENCES RESEARCHER(Id),
+  FOREIGN KEY (Experiment_No) REFERENCES EXPERIMENT(Experiment_No)
 );
 
 CREATE TABLE REQUIRES
 (
   Equipment_Id INT NOT NULL,
   Experiment_No INT NOT NULL,
-
   PRIMARY KEY (Equipment_Id, Experiment_No),
-
-  FOREIGN KEY (Equipment_Id)
-    REFERENCES EQUIPMENT(Equipment_Id),
-
-  FOREIGN KEY (Experiment_No)
-    REFERENCES EXPERIMENT(Experiment_No)
+  FOREIGN KEY (Equipment_Id) REFERENCES EQUIPMENT(Equipment_Id),
+  FOREIGN KEY (Experiment_No) REFERENCES EXPERIMENT(Experiment_No)
 );
 
 CREATE TABLE WORK_ON
 (
   Id INT NOT NULL,
   Project_Id INT NOT NULL,
-
   PRIMARY KEY (Id, Project_Id),
   FOREIGN KEY (Id) REFERENCES RESEARCHER(Id),
   FOREIGN KEY (Project_Id) REFERENCES PROJECT(Project_Id)
 );
-
-
--- Authentication and access tables
 
 CREATE TABLE APP_USER
 (
@@ -194,21 +144,13 @@ CREATE TABLE APP_USER
   CHECK (LENGTH(TRIM(Name)) > 0)
 );
 
-CREATE UNIQUE INDEX app_user_email_unique
-  ON APP_USER (LOWER(Email));
-
-
 CREATE TABLE LAB_MEMBERSHIP
 (
   User_Id INT NOT NULL REFERENCES APP_USER(User_Id),
-
   Lab_No INT NOT NULL REFERENCES LAB(Lab_No),
-
   Lab_Role VARCHAR(20) NOT NULL
     CHECK (Lab_Role IN ('professor', 'student')),
-
   Created_At TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-
   PRIMARY KEY (User_Id, Lab_No)
 );
 
@@ -242,20 +184,14 @@ CREATE UNIQUE INDEX invitation_pending_unique
   ON INVITATION (LOWER(Email), Lab_No)
   WHERE Accepted_At IS NULL AND Revoked_At IS NULL;
 
-
 -- Initial administrators
--- Replace both placeholders with actual UCR Google emails.
-
 INSERT INTO APP_USER
   (Email, Name, Platform_Role)
 VALUES
   ('dbhat024@ucr.edu', 'Daniyal Bhat', 'admin'),
   ('jsimj001@ucr.edu', 'Jameel', 'admin');
 
-
 -- Backend database permissions
--- Assumes researchhub_app already exists.
-
 GRANT USAGE ON SCHEMA public TO researchhub_app;
 
 GRANT SELECT, INSERT, UPDATE, DELETE

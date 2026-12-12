@@ -76,7 +76,9 @@ export async function updateReservation(target: {
   return update.rows[0];
 }
 
-export async function deleteReservation(reservation: { Reservation_Id: number }) {
+export async function deleteReservation(reservation: {
+  Reservation_Id: number;
+}) {
   const result = await pool.query(
     `DELETE FROM RESERVATION WHERE Reservation_Id = $1
      RETURNING

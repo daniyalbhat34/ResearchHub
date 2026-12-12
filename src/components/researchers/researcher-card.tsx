@@ -2,12 +2,7 @@ import { Mail, Microscope } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "../ui/avatar";
 import { Badge } from "../ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 export type ResearcherLab = {
   Lab_No: number;
@@ -29,8 +24,7 @@ export default function ResearcherCard({
 }: {
   researcher: Researcher;
 }) {
-  const initials = researcher.Name
-    .split(" ")
+  const initials = researcher.Name.split(" ")
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0])
@@ -48,13 +42,9 @@ export default function ResearcherCard({
           </Avatar>
 
           <div className="min-w-0 space-y-2">
-            <CardTitle className="text-lg">
-              {researcher.Name}
-            </CardTitle>
+            <CardTitle className="text-lg">{researcher.Name}</CardTitle>
 
-            <Badge variant="secondary">
-              {researcher.Position}
-            </Badge>
+            <Badge variant="secondary">{researcher.Position}</Badge>
           </div>
         </div>
       </CardHeader>
@@ -81,10 +71,7 @@ export default function ResearcherCard({
 
           {researcher.Labs.length > 0 ? (
             researcher.Labs.map((lab) => (
-              <div
-                key={lab.Lab_No}
-                className="flex items-start gap-2 text-sm"
-              >
+              <div key={lab.Lab_No} className="flex items-start gap-2 text-sm">
                 <Microscope
                   className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                   aria-hidden="true"
@@ -93,16 +80,12 @@ export default function ResearcherCard({
                 <div>
                   <p className="font-medium">{lab.Name}</p>
 
-                  <p className="text-muted-foreground">
-                    {lab.Department}
-                  </p>
+                  <p className="text-muted-foreground">{lab.Department}</p>
                 </div>
               </div>
             ))
           ) : (
-            <p className="text-sm text-muted-foreground">
-              No labs assigned.
-            </p>
+            <p className="text-sm text-muted-foreground">No labs assigned.</p>
           )}
         </div>
       </CardContent>

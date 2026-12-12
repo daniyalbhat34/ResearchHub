@@ -20,10 +20,7 @@ import ResearcherCard, {
 } from "../../../../components/researchers/researcher-card";
 
 import { Badge } from "../../../../components/ui/badge";
-import {
-  Card,
-  CardContent,
-} from "../../../../components/ui/card";
+import { Card, CardContent } from "../../../../components/ui/card";
 
 export default function LabDetailsPage() {
   return (
@@ -79,15 +76,12 @@ function LabDetails() {
 
         const labData: Lab = await labResponse.json();
 
-        const [
-          projectsResponse,
-          equipmentResponse,
-          researchersResponse,
-        ] = await Promise.all([
-          fetch("/api/projects"),
-          fetch("/api/equipment"),
-          fetch("/api/researchers"),
-        ]);
+        const [projectsResponse, equipmentResponse, researchersResponse] =
+          await Promise.all([
+            fetch("/api/projects"),
+            fetch("/api/equipment"),
+            fetch("/api/researchers"),
+          ]);
 
         if (
           !projectsResponse.ok ||
@@ -97,36 +91,28 @@ function LabDetails() {
           throw new Error("Could not load the lab's related records.");
         }
 
-        const projectData: Project[] =
-          await projectsResponse.json();
+        const projectData: Project[] = await projectsResponse.json();
 
-        const equipmentData: Equipment[] =
-          await equipmentResponse.json();
+        const equipmentData: Equipment[] = await equipmentResponse.json();
 
-        const researcherData: Researcher[] =
-          await researchersResponse.json();
+        const researcherData: Researcher[] = await researchersResponse.json();
 
         if (ignore) return;
 
         setLab(labData);
 
         setProjects(
-          projectData.filter(
-            (project) => project.Lab_No === labData.Lab_No,
-          ),
+          projectData.filter((project) => project.Lab_No === labData.Lab_No),
         );
 
         setEquipment(
-          equipmentData.filter(
-            (item) => item.Lab_No === labData.Lab_No,
-          ),
+          equipmentData.filter((item) => item.Lab_No === labData.Lab_No),
         );
 
         setResearchers(
           researcherData.filter((researcher) =>
             researcher.Labs.some(
-              (membership) =>
-                membership.Lab_No === labData.Lab_No,
+              (membership) => membership.Lab_No === labData.Lab_No,
             ),
           ),
         );
@@ -190,9 +176,7 @@ function LabDetails() {
         </div>
 
         <div className="space-y-3">
-          <h1 className="text-3xl font-bold tracking-tight">
-            {lab.Name}
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight">{lab.Name}</h1>
 
           <div className="flex flex-wrap items-center gap-3">
             <Badge variant="secondary">{lab.Department}</Badge>
@@ -221,10 +205,7 @@ function LabDetails() {
         {projects.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             {projects.map((project) => (
-              <ProjectCard
-                key={project.Project_Id}
-                project={project}
-              />
+              <ProjectCard key={project.Project_Id} project={project} />
             ))}
           </div>
         ) : (
@@ -238,10 +219,7 @@ function LabDetails() {
         {researchers.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             {researchers.map((researcher) => (
-              <ResearcherCard
-                key={researcher.Id}
-                researcher={researcher}
-              />
+              <ResearcherCard key={researcher.Id} researcher={researcher} />
             ))}
           </div>
         ) : (
@@ -255,10 +233,7 @@ function LabDetails() {
         {equipment.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
             {equipment.map((item) => (
-              <EquipmentCard
-                key={item.Equipment_Id}
-                equipment={item}
-              />
+              <EquipmentCard key={item.Equipment_Id} equipment={item} />
             ))}
           </div>
         ) : (
@@ -269,13 +244,7 @@ function LabDetails() {
   );
 }
 
-function CountCard({
-  title,
-  count,
-}: {
-  title: string;
-  count: number;
-}) {
+function CountCard({ title, count }: { title: string; count: number }) {
   return (
     <Card>
       <CardContent className="p-6">

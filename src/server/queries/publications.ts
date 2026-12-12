@@ -1,148 +1,198 @@
 import { pool } from "../db";
+import type { PoolClient } from "pg";
 
-export async function getPublications() {
-  const publications = await pool.query(`
-    SELECT
-      p.Publication_No AS "Publication_No",
-      p.Year           AS "Year",
-      p.Title          AS "Title",
-      p.Url            AS "Url",
-      p.Project_Id     AS "Project_Id",
-      pr.Title         AS "Project_Title",
-      l.Lab_No         AS "Lab_No",
-      l.Name           AS "Lab_Name",
-      l.Department     AS "Lab_Department",
-      l.Location       AS "Lab_Location",
-      COALESCE(
-        STRING_AGG(DISTINCT r.Name, ', ' ORDER BY r.Name),
-        ''
-      ) AS "Authors"
-    FROM PUBLICATION p
-      LEFT JOIN PROJECT pr    ON p.Project_Id      = pr.Project_Id
-      LEFT JOIN LAB l         ON pr.Lab_No         = l.Lab_No
-      LEFT JOIN AUTHORS a     ON p.Publication_No  = a.Publication_No
-      LEFT JOIN RESEARCHER r  ON a.Id              = r.Id
-    GROUP BY
-      p.Publication_No, p.Year, p.Title, p.Url, p.Project_Id,
-      pr.Title, l.Lab_No, l.Name, l.Department, l.Location
-    ORDER BY p.Publication_No ASC`);
-  return publications.rows;
-}
-
-export async function createPublication(newPublication: {
+export type PublicationInput = {
   Publication_No: number;
   Year: number;
   Title: string;
   Url: string;
   Project_Id: number;
-}) {
-  const insertPublication = await pool.query(
-    `INSERT INTO PUBLICATION (Publication_No, Year, Title, Url, Project_Id)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING
-       Publication_No AS "Publication_No",
-       Year           AS "Year",
-       Title          AS "Title",
-       Url            AS "Url",
-       Project_Id     AS "Project_Id"`,
-    [
-      newPublication.Publication_No,
-      newPublication.Year,
-      newPublication.Title,
-      newPublication.Url,
-      newPublication.Project_Id,
-    ],
-  );
+  Author_Ids: number[];
+};
 
-  return getPublicationById(
-    insertPublication.rows[0].Publication_No,
-  );
-}
+const publicationSelect = `
+  SELECT
+    P.Publication_No AS "Publication_No",
+    P.Year AS "Year",
+    P.Title AS "Title",
+    P.Url AS "Url",
+    P.Project_Id AS "Project_Id",
+    PR.Title AS "Project_Title",
+    L.Lab_No AS "Lab_No",
+    L.Name AS "Lab_Name",
+    COALESCE(
+      STRING_AGG(R.Name, ', ' ORDER BY R.Id),
+      ''
+    ) AS "Authors",
+    COALESCE(
+      ARRAY_AGG(A.Id ORDER BY A.Id)
+        FILTER (WHERE A.Id IS NOT NULL),
+      ARRAY[]::int[]
+    ) AS "Author_Ids"
+  FROM PUBLICATION P
+  JOIN PROJECT PR ON PR.Project_Id = P.Project_Id
+  JOIN LAB L ON L.Lab_No = PR.Lab_No
+  LEFT JOIN AUTHORS A ON A.Publication_No = P.Publication_No
+  LEFT JOIN RESEARCHER R ON R.Id = A.Id
+`;
 
-export async function updatePublication(targetPublication: {
-  Publication_No: number;
-  Year: number;
-  Title: string;
-  Url: string;
-  Project_Id: number;
-}) {
-  const updatePublications = await pool.query(
-    `UPDATE PUBLICATION
-     SET Year = $2, Title = $3, Url = $4, Project_Id = $5
-     WHERE Publication_No = $1
-     RETURNING
-       Publication_No AS "Publication_No",
-       Year           AS "Year",
-       Title          AS "Title",
-       Url            AS "Url",
-       Project_Id     AS "Project_Id"`,
-    [
-      targetPublication.Publication_No,
-      targetPublication.Year,
-      targetPublication.Title,
-      targetPublication.Url,
-      targetPublication.Project_Id,
-    ],
-  );
+const publicationGroup = `
+  GROUP BY
+    P.Publication_No,
+    P.Year,
+    P.Title,
+    P.Url,
+    P.Project_Id,
+    PR.Title,
+    L.Lab_No,
+    L.Name
+`;
 
-  if (updatePublications.rows.length === 0) {
-  return undefined;
-}
-
-  return getPublicationById(
-    updatePublications.rows[0].Publication_No,
-  );
-}
-
-// Deletes the AUTHORS join rows for this publication, then the publication itself.
-// Researcher rows are untouched — only their association with this publication is removed.
-export async function deletePublication(publication: {
-  Publication_No: number;
-}) {
-  const deletePublication = await pool.query(
-    `WITH deleted_authors AS (
-       DELETE FROM AUTHORS
-       WHERE Publication_No = $1
-     )
-     DELETE FROM PUBLICATION
-     WHERE Publication_No = $1
-     RETURNING
-       Publication_No AS "Publication_No",
-       Year           AS "Year",
-       Title          AS "Title",
-       Url            AS "Url",
-       Project_Id     AS "Project_Id"`,
-    [publication.Publication_No],
-  );
-
-  return deletePublication.rows[0];
-}
-
-export async function getPublicationById(publicationNo: number) {
+export async function getPublications(userId: number, isAdmin: boolean) {
   const result = await pool.query(
-    `SELECT
-       P.Publication_No AS "Publication_No",
-       P.Year AS "Year",
-       P.Title AS "Title",
-       P.Url AS "Url",
-       P.Project_Id AS "Project_Id",
-       PR.Title AS "Project_Title",
-       L.Name AS "Lab_Name",
-       COALESCE(
-         (
-           SELECT STRING_AGG(R.Name, ', ' ORDER BY R.Name)
-           FROM AUTHORS A
-           JOIN RESEARCHER R ON R.Id = A.Id
-           WHERE A.Publication_No = P.Publication_No
-         ),
-         ''
-       ) AS "Authors"
-     FROM PUBLICATION P
-     JOIN PROJECT PR ON PR.Project_Id = P.Project_Id
-     JOIN LAB L ON L.Lab_No = PR.Lab_No
-     WHERE P.Publication_No = $1`,
+    `${publicationSelect}
+     WHERE $2::boolean
+        OR EXISTS (
+          SELECT 1
+          FROM LAB_MEMBERSHIP M
+          WHERE M.User_Id = $1
+            AND M.Lab_No = PR.Lab_No
+        )
+     ${publicationGroup}
+     ORDER BY P.Publication_No ASC`,
+    [userId, isAdmin],
+  );
+
+  return result.rows;
+}
+
+// Used inside the save transaction.
+async function readPublication(client: PoolClient, publicationNo: number) {
+  const result = await client.query(
+    `${publicationSelect}
+     WHERE P.Publication_No = $1
+     ${publicationGroup}`,
     [publicationNo],
   );
 
   return result.rows[0];
+}
+
+async function savePublication(
+  publication: PublicationInput,
+  updating: boolean,
+) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const values = [
+      publication.Publication_No,
+      publication.Year,
+      publication.Title,
+      publication.Url,
+      publication.Project_Id,
+    ];
+
+    if (updating) {
+      const result = await client.query(
+        `UPDATE PUBLICATION
+         SET Year = $2,
+             Title = $3,
+             Url = $4,
+             Project_Id = $5
+         WHERE Publication_No = $1
+         RETURNING Publication_No`,
+        values,
+      );
+
+      if (result.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return undefined;
+      }
+
+      // Replace the author's associations, not researcher records.
+      await client.query("DELETE FROM AUTHORS WHERE Publication_No = $1", [
+        publication.Publication_No,
+      ]);
+    } else {
+      await client.query(
+        `INSERT INTO PUBLICATION
+           (Publication_No, Year, Title, Url, Project_Id)
+         VALUES ($1, $2, $3, $4, $5)`,
+        values,
+      );
+    }
+
+    for (const authorId of publication.Author_Ids) {
+      await client.query(
+        `INSERT INTO AUTHORS (Publication_No, Id)
+         VALUES ($1, $2)`,
+        [publication.Publication_No, authorId],
+      );
+    }
+
+    const saved = await readPublication(client, publication.Publication_No);
+
+    await client.query("COMMIT");
+
+    return saved;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function createPublication(publication: PublicationInput) {
+  return savePublication(publication, false);
+}
+
+export async function updatePublication(publication: PublicationInput) {
+  return savePublication(publication, true);
+}
+
+export async function deletePublication(publication: {
+  Publication_No: number;
+}) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const existing = await client.query(
+      `SELECT Publication_No
+       FROM PUBLICATION
+       WHERE Publication_No = $1
+       FOR UPDATE`,
+      [publication.Publication_No],
+    );
+
+    if (existing.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return undefined;
+    }
+
+    await client.query("DELETE FROM AUTHORS WHERE Publication_No = $1", [
+      publication.Publication_No,
+    ]);
+
+    const result = await client.query(
+      `DELETE FROM PUBLICATION
+       WHERE Publication_No = $1
+       RETURNING Publication_No AS "Publication_No"`,
+      [publication.Publication_No],
+    );
+
+    await client.query("COMMIT");
+
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }

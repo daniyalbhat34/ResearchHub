@@ -1,19 +1,8 @@
-import {
-  Box,
-  Microscope,
-  Monitor,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { Box, Microscope, Monitor, Pencil, Trash2 } from "lucide-react";
 
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "../ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 export const equipmentStatuses = [
   "Available",
@@ -68,26 +57,19 @@ export default function EquipmentCard({
             <Icon className="size-6" aria-hidden="true" />
           </div>
 
-          <Badge
-            variant="secondary"
-            className={statusStyles[equipment.Status]}
-          >
+          <Badge variant="secondary" className={statusStyles[equipment.Status]}>
             {equipment.Status}
           </Badge>
         </div>
 
-        <CardTitle className="mt-4 text-lg">
-          {equipment.Name}
-        </CardTitle>
+        <CardTitle className="mt-4 text-lg">{equipment.Name}</CardTitle>
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col gap-4">
         <div className="space-y-1 text-sm">
           <p className="font-medium">{equipment.Lab_Name}</p>
 
-          <p className="text-muted-foreground">
-            Type: {equipment.Type}
-          </p>
+          <p className="text-muted-foreground">Type: {equipment.Type}</p>
 
           <p className="text-muted-foreground">
             Equipment #{equipment.Equipment_Id}

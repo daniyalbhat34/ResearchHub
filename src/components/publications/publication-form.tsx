@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import type { Publication } from "./publication-card";
+
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 
 export type NewPublication = Pick<
   Publication,
-  "Publication_No" | "Title" | "Year" | "Url" | "Project_Id"
+  "Publication_No" | "Title" | "Year" | "Url" | "Project_Id" | "Author_Ids"
 >;
 
 export type PublicationProjectOption = {
@@ -17,14 +18,22 @@ export type PublicationProjectOption = {
   Lab_Name: string;
 };
 
+export type AuthorOption = {
+  Id: number;
+  Name: string;
+  Email?: string;
+};
+
 type PublicationFormProps = {
   projects: PublicationProjectOption[];
+  researchers: AuthorOption[];
   initialPublication?: Publication;
   onSubmit: (publication: NewPublication) => Promise<void>;
 };
 
 export default function PublicationForm({
   projects,
+  researchers,
   initialPublication,
   onSubmit,
 }: PublicationFormProps) {
@@ -48,6 +57,10 @@ export default function PublicationForm({
         const Year = Number(form.get("Year"));
         const Url = String(form.get("Url") ?? "").trim();
         const Project_Id = Number(form.get("Project_Id"));
+
+        const Author_Ids = form
+          .getAll("Author_Ids")
+          .map((value) => Number(value));
 
         if (
           !Number.isInteger(Publication_No) ||
@@ -74,12 +87,9 @@ export default function PublicationForm({
         }
 
         try {
-          const parsedUrl = new URL(Url);
+          const parsed = new URL(Url);
 
-          if (
-            parsedUrl.protocol !== "https:" &&
-            parsedUrl.protocol !== "http:"
-          ) {
+          if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
             throw new Error("Unsupported URL.");
           }
         } catch {
@@ -87,12 +97,22 @@ export default function PublicationForm({
           return;
         }
 
+        if (!projects.some((project) => project.Project_Id === Project_Id)) {
+          setError("Select a valid project.");
+          return;
+        }
+
+        if (Author_Ids.length === 0 || Author_Ids.length > 100) {
+          setError("Select between 1 and 100 authors.");
+          return;
+        }
+
         if (
-          !projects.some(
-            (project) => project.Project_Id === Project_Id,
+          !Author_Ids.every((id) =>
+            researchers.some((researcher) => researcher.Id === id),
           )
         ) {
-          setError("Select a valid project.");
+          setError("Select valid researchers.");
           return;
         }
 
@@ -106,6 +126,7 @@ export default function PublicationForm({
             Year,
             Url,
             Project_Id,
+            Author_Ids,
           });
         } catch (error) {
           setError(
@@ -120,9 +141,7 @@ export default function PublicationForm({
     >
       <fieldset disabled={isSaving} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="publication-number">
-            Publication number
-          </Label>
+          <Label htmlFor="publication-number">Publication number</Label>
 
           <Input
             id="publication-number"
@@ -193,21 +212,52 @@ export default function PublicationForm({
             </option>
 
             {projects.map((project) => (
-              <option
-                key={project.Project_Id}
-                value={project.Project_Id}
-              >
+              <option key={project.Project_Id} value={project.Project_Id}>
                 {project.Title} — {project.Lab_Name}
               </option>
             ))}
           </select>
         </div>
 
-        {projects.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            Create a project before adding a publication.
-          </p>
-        )}
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-medium">Authors</legend>
+
+          <div className="max-h-40 space-y-3 overflow-y-auto rounded-md border p-3">
+            {researchers.length > 0 ? (
+              researchers.map((researcher) => (
+                <label
+                  key={researcher.Id}
+                  className="flex cursor-pointer items-start gap-3 text-sm"
+                >
+                  <input
+                    type="checkbox"
+                    name="Author_Ids"
+                    value={researcher.Id}
+                    defaultChecked={
+                      initialPublication?.Author_Ids?.includes(researcher.Id) ??
+                      false
+                    }
+                    className="mt-1 size-4 accent-violet-600"
+                  />
+
+                  <span>
+                    <span className="font-medium">{researcher.Name}</span>
+
+                    {researcher.Email && (
+                      <span className="block text-xs text-muted-foreground">
+                        {researcher.Email}
+                      </span>
+                    )}
+                  </span>
+                </label>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Add researcher profiles before assigning authors.
+              </p>
+            )}
+          </div>
+        </fieldset>
 
         {error && (
           <p role="alert" className="text-sm text-destructive">
@@ -218,7 +268,7 @@ export default function PublicationForm({
         <Button
           type="submit"
           className="w-full"
-          disabled={projects.length === 0}
+          disabled={projects.length === 0 || researchers.length === 0}
         >
           {isSaving
             ? "Saving..."

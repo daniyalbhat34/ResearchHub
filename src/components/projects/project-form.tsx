@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Project } from "./project-card";
+
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -18,15 +19,19 @@ export type ProjectLabOption = {
 
 type ProjectFormProps = {
   labs: ProjectLabOption[];
+  initialProject?: Project;
   onSubmit: (project: NewProject) => Promise<void>;
 };
 
 export default function ProjectForm({
   labs,
+  initialProject,
   onSubmit,
 }: ProjectFormProps) {
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+
+  const isEditing = Boolean(initialProject);
 
   return (
     <form
@@ -41,9 +46,7 @@ export default function ProjectForm({
         const Project_Id = Number(form.get("Project_Id"));
         const Title = String(form.get("Title") ?? "").trim();
         const Start_Date = String(form.get("Start_Date") ?? "");
-        const Description = String(
-          form.get("Description") ?? "",
-        ).trim();
+        const Description = String(form.get("Description") ?? "").trim();
         const Lab_No = Number(form.get("Lab_No"));
 
         if (
@@ -83,9 +86,7 @@ export default function ProjectForm({
           });
         } catch (error) {
           setError(
-            error instanceof Error
-              ? error.message
-              : "Could not create project.",
+            error instanceof Error ? error.message : "Could not save project.",
           );
         } finally {
           setIsSaving(false);
@@ -103,8 +104,16 @@ export default function ProjectForm({
             min={1}
             max={2147483647}
             step={1}
+            defaultValue={initialProject?.Project_Id}
+            readOnly={isEditing}
             required
           />
+
+          {isEditing && (
+            <p className="text-xs text-muted-foreground">
+              The project number cannot be changed.
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -115,6 +124,7 @@ export default function ProjectForm({
             name="Title"
             placeholder="For example, Traffic AI"
             maxLength={255}
+            defaultValue={initialProject?.Title}
             required
           />
         </div>
@@ -126,6 +136,7 @@ export default function ProjectForm({
             id="project-start-date"
             name="Start_Date"
             type="date"
+            defaultValue={initialProject?.Start_Date}
             required
           />
         </div>
@@ -136,7 +147,7 @@ export default function ProjectForm({
           <select
             id="project-lab"
             name="Lab_No"
-            defaultValue=""
+            defaultValue={initialProject?.Lab_No ?? ""}
             className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             required
           >
@@ -160,6 +171,7 @@ export default function ProjectForm({
             name="Description"
             placeholder="What will this project accomplish?"
             rows={4}
+            defaultValue={initialProject?.Description}
             required
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           />
@@ -173,16 +185,16 @@ export default function ProjectForm({
 
         {labs.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            A lab must be available before creating a project.
+            A lab must be available before saving a project.
           </p>
         )}
 
-        <Button
-          type="submit"
-          className="w-full"
-          disabled={labs.length === 0}
-        >
-          {isSaving ? "Creating..." : "Create project"}
+        <Button type="submit" className="w-full" disabled={labs.length === 0}>
+          {isSaving
+            ? "Saving..."
+            : isEditing
+              ? "Update project"
+              : "Create project"}
         </Button>
       </fieldset>
     </form>
