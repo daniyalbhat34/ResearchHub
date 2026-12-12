@@ -2,7 +2,17 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+# Setting up your user
+Add your username and UCR email to both schema.sql and seed.sql files
+
+# Running website
+
+First, clone the repository and run npm i
+```bash
+npm run i
+```
+
+Second, run the development server:
 
 ```bash
 npm run dev
