@@ -1,7 +1,8 @@
-import { Mail, Microscope } from "lucide-react";
+import { Mail, Microscope, Pencil, Trash2 } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "../ui/avatar";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 export type ResearcherLab = {
@@ -19,11 +20,19 @@ export type Researcher = {
   Labs: ResearcherLab[];
 };
 
+type ResearcherCardProps = {
+  researcher: Researcher;
+  onEdit: (researcher: Researcher) => void;
+  onDelete: (researcher: Researcher) => void;
+  disabled?: boolean;
+};
+
 export default function ResearcherCard({
   researcher,
-}: {
-  researcher: Researcher;
-}) {
+  onEdit,
+  onDelete,
+  disabled,
+}: ResearcherCardProps) {
   const initials = researcher.Name.split(" ")
     .filter(Boolean)
     .slice(0, 2)
@@ -34,17 +43,44 @@ export default function ResearcherCard({
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start gap-4">
-          <Avatar className="size-12">
-            <AvatarFallback className="bg-violet-100 font-semibold text-violet-700">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-4">
+            <Avatar className="size-12">
+              <AvatarFallback className="bg-violet-100 font-semibold text-violet-700">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
 
-          <div className="min-w-0 space-y-2">
-            <CardTitle className="text-lg">{researcher.Name}</CardTitle>
+            <div className="min-w-0 space-y-2">
+              <CardTitle className="break-words text-lg">
+                {researcher.Name}
+              </CardTitle>
 
-            <Badge variant="secondary">{researcher.Position}</Badge>
+              <Badge variant="secondary">{researcher.Position}</Badge>
+            </div>
+          </div>
+
+          <div className="flex shrink-0">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Edit ${researcher.Name}`}
+              onClick={() => onEdit(researcher)}
+              disabled={disabled}
+            >
+              <Pencil className="size-4" />
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Delete ${researcher.Name}`}
+              onClick={() => onDelete(researcher)}
+              disabled={disabled}
+              className="text-destructive hover:text-destructive"
+            >
+              <Trash2 className="size-4" />
+            </Button>
           </div>
         </div>
       </CardHeader>

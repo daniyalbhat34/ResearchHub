@@ -11,10 +11,7 @@ export async function getEquipment() {
         L.Name AS "Lab_Name",
         l.location AS "Lab_Location"
       FROM EQUIPMENT e
-        LEFT JOIN LAB l on e.Lab_No = l.Lab_No
-        LEFT JOIN REQUIRES r on e.Equipment_Id = r.Equipment_Id
-        LEFT JOIN EXPERIMENT exp ON r.Experiment_No = exp.Experiment_No
-        GROUP BY E.Equipment_Id, E.Name, E.Status, E.Type, E.Lab_No, L.Name, L.Location
+        JOIN LAB l on e.Lab_No = l.Lab_No
       ORDER BY e.Equipment_Id ASC`);
   return equipment.rows;
 }
